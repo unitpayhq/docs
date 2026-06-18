@@ -1,0 +1,17 @@
+/* Hide auto-generated OpenAPI sections (Authorizations, Headers, Body, Response) */
+/* These sections are wrapped in div.api-section with h4 headings */
+.prose > .api-section {
+	display: none !important;
+}
+
+/* Navbar CTA (Dashboard): lime fill + dark-green text/icon.
+   Dark-green #003024 on the near-black dark theme reads muddy, so override the
+   shared bg-primary-dark token here only (scoped to #topbar-cta-button) to the
+   brand lime, which pops in both light and dark. Lime needs dark text, not white. */
+#topbar-cta-button .bg-primary-dark {
+	background-color: #A4EA49 !important;
+}
+#topbar-cta-button .text-white,
+#topbar-cta-button svg {
+	color: #003024 !important;
+}
