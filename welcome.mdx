@@ -1,128 +1,85 @@
 ---
-title: Welcome to Autumn
-sidebarTitle: Introduction 
-description: "Drop-in, open-source control layer for AI and SaaS monetization."
+title: "Welcome to UnitPay"
+sidebarTitle: "Introduction"
+description: "The billing engine for dollars and credits — both first-class, same platform, same API."
+keywords: ["billing", "credit billing", "usage-based billing", "subscriptions", "AI billing"]
 ---
 
-## What is Autumn?
+## What is UnitPay?
 
-Autumn is your source of truth for billing and entitlements between your application and Stripe. 
+UnitPay is the billing engine for products that charge in **dollars**, in **credits**, or in both.
 
-It manages subscription state, credit balances, feature entitlements, and usage enforcement — the logic you'd otherwise build and maintain across your codebase, database, and Stripe webhooks.
+Most billing tools pick a side. Usage-meters (Orb, Metronome) are built to turn usage into a dollar invoice at the end of the month. Credit and entitlement tools are built to hand out balances and gate access. Real products need both — a plan price *and* a credit allowance, a prepaid balance *and* a dollar overage — and end up stitching two systems together.
 
-Your app can query Autumn inline to determine what a customer is allowed to do (send an AI message, access SSO, add a seat) and to track usage against their balance.
+UnitPay is one system where both are first-class. You model what you sell once. Usage flows in once. From there it either becomes a **dollar invoice** you collect on, or **deducts credits** from a balance — often both, in the same plan. Same objects, same API, same dashboard.
 
-Because billing logic lives in Autumn, pricing changes and custom deals become a simple configuration change. No migrations or rebuild.
+## The two paths
 
+Everything in UnitPay comes down to how value moves *out* after a customer uses your product:
 
+| | **Dollar billing** | **Credit billing** |
+|---|---|---|
+| When you charge | At invoice time — usage adds up, you bill later | At usage time — credits come off a balance instantly |
+| The result | An **invoice**, collected by card or on NET terms | A **balance** that goes down and refills or tops up |
+| Feels like | A monthly bill | A prepaid wallet or an allowance |
+| Classic for | API metering, enterprise contracts | AI products, packs, plan allowances |
 
+You don't choose one for your whole business. You choose per plan, and you can use both at once.
 
+## What you can build
 
+These aren't hypothetical models — they're how products you already know bill their customers. Each one maps cleanly onto UnitPay:
 
-## Why use Autumn?
+<CardGroup cols={2}>
+<Card title="Lovable" icon="bolt">
+  A monthly credit allowance plus daily free credits, burned per message. Pure **credit billing** with recurring and drip grants.
+</Card>
+<Card title="Anthropic API" icon="server">
+  A prepaid balance burned down per token. **Both paths at once** — metered usage drawn from a prepaid balance, with dollar overage.
+</Card>
+<Card title="ChatGPT" icon="layer-group">
+  Flat tiers — Free, Plus, Pro — with usage caps. **Dollar subscription** plus entitlement gating, no metering.
+</Card>
+<Card title="Claude.ai" icon="circle-dollar-to-slot">
+  Flat Pro and Max subscriptions. The simplest **dollar billing** case — a recurring price and access.
+</Card>
+</CardGroup>
 
-AI monetization is harder than what came before. For reference, OpenAI wrote a [post](https://openai.com/index/beyond-rate-limits/) about their in-house system.
+<Note>
+Numbers and exact tiers for these products change over time. UnitPay docs model the *shape* of each pricing pattern, not their live prices — the shape is what's stable and what you'll reuse.
+</Note>
+
+## Why use UnitPay?
+
+Billing starts as one checkout and balloons in complexity as you scale. The list below is the work you'd otherwise build and maintain yourself — across both billing paths:
 
 | Area | What you'd build |
-|---|----------------------|
-| Subscriptions | Checkouts, proration, schedules, add-ons, trials. |
-| Credit ledgers | Real-time enforcement, periodic and one-time grants, rollovers, expiration, concurrency control. |
-| Observability | Usage history charts, groups and filters, logs, ClickHouse. |
-| Entitlements | Feature gating per plan, boolean and metered features, seat-based allowances. |
-| Billing Controls | Spend caps, auto top-ups, overage handling, usage alerts. |
-| Pricing changes | Versioning, grandfathering, migration scripts, backwards compatibility. |
-| Enterprise | Custom contracts, tiered pricing, per-customer credit grants, expansion logic. |
-| Edge cases | Plan switching, monthly↔annual changes, failed payments, 3DS, race conditions, refunds. |
+|---|---|
+| Subscriptions | Checkout, proration, upgrades, downgrades, add-ons, trials. |
+| Credit ledgers | Real-time deduction, recurring and one-time grants, rollovers, expiry, FIFO priority, concurrency. |
+| Invoicing | Usage aggregation, line items, NET terms, dunning, collection, multi-PSP. |
+| Entitlements | Feature gating per plan, boolean and metered features, seat allowances. |
+| Controls | Spend caps, auto top-ups, overage handling, usage alerts. |
+| Pricing changes | Versioning, grandfathering, migrations, backwards compatibility. |
+| Enterprise | Contracts, rate overrides, minimum spend, custom invoice schedules. |
 
-Billing starts with a simple checkout flow, and balloons in complexity as you add more features and scale. And when you want to change your pricing, you need to rebuild everything. Yet, it's a critical part of your product that you cannot afford to get wrong.
-
-You can choose to build this yourself, or use Autumn to offload all this logic out of your codebase. It's less work, more flexible, and more reliable.
-
-
-
-
-
-
+You can build all of this twice — once for dollars, once for credits — or model it once in UnitPay.
 
 ## How is this different?
 
-Other billing tools are designed for post-hoc invoicing: you send usage events, they generate invoices at end of period. Your app still owns access control, usage limits, and plan change logic.
+Usage-meters are built for post-hoc invoicing: you send events, they generate a dollar invoice at period end, and your app still owns access control and balances. Entitlement tools own balances and gating but don't run real billing and collection.
 
-Autumn is a real-time system of record. You can query it for the current state of any customer (plan, entitlements, balances) inline, via cache, or via webhooks. Because Autumn owns the state (not your code or database), edge cases like proration, failed payments, and concurrency are handled automatically. Pricing changes become config, not code.
+UnitPay does both as one system of record. Query it inline for a customer's plan, entitlements, and balances; track usage once and have it land as an invoice line *or* a credit deduction. Because UnitPay owns the state, proration, failed payments, rollovers, and concurrency are handled for you. Pricing changes become configuration, not code.
 
-Autumn builds on top of Stripe rather than replacing it. Your subscriptions, customers, and payment details stay in your own Stripe account.
+UnitPay connects to your payment processor (Stripe, Razorpay) for moving money — your customers and payment details stay in your own processor account.
 
-<Check>
-While Autumn's core focus is credit-based AI monetization, it handles any SaaS pricing model. Many of our users have no usage-based features at all, and just prefer the developer experience (eg, no webhooks).
-</Check>
-
-
-
-
-
-
-
-
-## FAQ
-
-<AccordionGroup>
-
-<Accordion title="Do I still need Stripe?">
-Yes. Autumn works with Stripe — it handles the billing logic that Stripe doesn't. You keep your Stripe account, your customer relationships, and your payment data. Autumn sits between your app and Stripe, managing webhooks, usage limits, and state.
-
-Your subscriptions live in Stripe. You're never locked in.
-</Accordion>
-
-<Accordion title="Do I need to call Autumn before every action?">
-For latency-sensitive operations, you may not want to make an `autumn.check()` network call before every action.
-
-You can either cache the Autumn customer data on your end, or use the `customer.products.updated` webhook to replicate Autumn state into your own system.
-</Accordion>
-
-<Accordion title="What if Autumn goes down?">
-Not being able to reach Autumn does not mean your app goes down. The SDKs default to fail-open and fail-fast, meaning in a worst case, some users get temporary additional access.
-
-We can help reconcile usage tracking and balances afterward if needed.
-</Accordion>
-
-<Accordion title="How is Autumn different from Orb or Metronome?">
-Orb and Metronome focus on usage metering — tracking how much customers consume for end-of-period invoicing. You still build access control and state management separately.
-
-Autumn is a complete system of record: usage metering, entitlements, feature gating, and billing state in one API.
-</Accordion>
-
-<Accordion title="Am I locked in?">
-Autumn is open source. You can self-host anytime, or export all your data. Your Stripe subscriptions, customers, and payment details remain yours.
-
-You can migrate gradually: replicate customer state into your own system via webhooks, then make a full transition.
-</Accordion>
-
-<Accordion title="Can you do the implementation for us?">
-If you're setting up payments for the first time, most teams go live in under an hour. Migrating from an existing billing system typically takes 1–2 weeks depending on complexity.
-
-For larger companies, we provide a forward-deployed service: dual-write to your internal system and Autumn, then migrate over.
-</Accordion>
-
-<Accordion title="Can you handle our event volume?">
-Autumn supports 10,000+ events per second per end customer. If you have specific throughput requirements, reach out and we'll walk through the architecture.
-</Accordion>
-
-</AccordionGroup>
-
+## Next steps
 
 <CardGroup cols={2}>
-<Card
-  title="Reach out to us"
-  icon="envelope"
-  href="mailto:hey@useautumn.com"
->
-  We'll help you model your pricing and go live in a couple of days.
+<Card title="How it works" icon="diagram-project" href="/documentation/concepts/overview">
+  The one model behind both billing paths, and the objects you'll use.
 </Card>
-<Card
-  title="Join us on Discord"
-  icon="discord"
-  href="https://discord.gg/STqxY92zuS"
->
-  Connect with us, other users, and get integration support within minutes.
+<Card title="Get started" icon="rocket" href="/documentation/getting-started/setup">
+  Model a plan, grant credits or set a price, and see it work end to end.
 </Card>
 </CardGroup>

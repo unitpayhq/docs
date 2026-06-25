@@ -1,125 +1,125 @@
 ---
-title: "How It Works"
+title: "How it works"
 sidebarTitle: "Overview"
-description: "How features, plans, subscriptions and balances fit together"
+description: "One billing core, two ways value moves out — and the objects you use to model it."
+keywords: ["billing model", "credit billing", "dollar billing", "usage", "invoice", "balance"]
 ---
 
-Autumn's data model has a clear pipeline: you define **features**, bundle them into **plans** with pricing, and when a plan is attached to a customer, it creates a **subscription** and provisions **balances** that you can check and track in real-time.
+UnitPay has one core and two paths out of it. You model **what you sell** once, attach **customers** to it, and **usage** flows in. From there, usage either becomes a **dollar invoice** you collect on, or **deducts credits** from a balance — and a single plan can do both.
 
 ```mermaid actions={false}
-%%{init: {'flowchart': {'padding': 6, 'nodeSpacing': 10, 'rankSpacing': 20, 'subGraphTitleMargin': {'top': 4, 'bottom': 12}}} }%%
-flowchart LR
-    subgraph features["**Features**"]
-        F3["AI Credits"]:::credit
-    end
+%%{init: {'flowchart': {'padding': 8, 'nodeSpacing': 14, 'rankSpacing': 26}} }%%
+flowchart TB
+    CAT["**Catalog** — what you sell<br/>products · plans · prices · features"]:::core
+    SUB["**Customer** subscribes"]:::core
+    USE["**Usage** — you report what happened"]:::core
 
-    subgraph plan["**Plan**"]
-        direction TB
-        subgraph price["Price"]
-            P1["$200/year"]:::pricing
-        end
-        subgraph planItems["Plan items"]
-            PI1["200 AI credits/month"]:::credit
-        end
-        price ~~~ planItems
-    end
+    CAT --> SUB --> USE
 
-    subgraph customer["**Customer**"]
-        direction TB
-        subgraph customerPlans["Subscription"]
-            C1["$200/year"]:::pricing
-        end
-        subgraph balances["Balances"]
-            B1["146/200 AI credits left"]:::credit
-        end
-        customerPlans ~~~ balances
-    end
+    USE --> DOLLAR["**Dollar billing**<br/>aggregate → invoice → collect"]:::dollar
+    USE --> CREDIT["**Credit billing**<br/>resolve charge → deduct balance"]:::credit
 
+    DOLLAR --> INV["An **invoice**<br/>paid by card or on NET terms"]:::dollar
+    CREDIT --> BAL["A **balance**<br/>refills or tops up"]:::credit
 
-    features ~~~ plan ~~~ customer
-
-    classDef credit fill:#22c55e30,stroke:#22c55e
-    classDef pricing fill:#ec489930,stroke:#ec4899
-
-    style features fill:#eab30820,stroke:#eab308
-    style plan fill:#7c3aed10,stroke:#7c3aed
-    style customer fill:#0ea5e910,stroke:#0ea5e9
-
-    style price fill:none,stroke:none
-    style planItems fill:none,stroke:none
-    style customerPlans fill:none,stroke:none
-    style balances fill:none,stroke:none
+    classDef core fill:#7c3aed10,stroke:#7c3aed
+    classDef dollar fill:#ec489920,stroke:#ec4899
+    classDef credit fill:#22c55e20,stroke:#22c55e
 ```
 
-## Features
+The shared core — catalog, customer, usage — you learn once. The two paths are where dollar and credit billing diverge, and most of the rest of these docs is organized around them.
 
-Features represent the parts of your product you want to control access to. There are three types: **boolean** (on/off flags like premium analytics), **consumable** (usage that resets, like API requests or credits), and **non-consumable** (persistent quantities like seats or storage).
+## The two paths, by example
 
-Features are the atomic building blocks — everything else is built on top of them.
+Each path shows up in products you already know. Pick the one that looks like yours and follow its guide.
+
+| Product | Its pricing shape | The path it uses |
+|---|---|---|
+| **Lovable** | Monthly credit allowance + daily free credits, burned per message | **Credit** — recurring grant + drip grant, deduct per action |
+| **Anthropic API** | Prepaid balance, burned per token in dollars | **Both** — metered usage drawn from a prepaid balance, dollar overage |
+| **ChatGPT** | Flat tiers (Free / Plus / Pro) with usage caps | **Dollar** — subscription price + entitlement gating |
+| **Claude.ai** | Flat Pro / Max subscription | **Dollar** — recurring price, no metering |
+
+<Note>
+Numbers and tiers are illustrative — these products change pricing over time. What's stable, and what you reuse, is the *shape*: where the grant comes from, what gets metered, and whether it ends as an invoice or a balance.
+</Note>
+
+## The objects
+
+A handful of objects make up the whole model. Understand these and the diagram above, and the rest is recipes.
+
+### Features
+
+Features are the parts of your product you control access to. Three types: **boolean** (on/off, like SSO), **consumable** (resets or refills, like credits or API calls), and **non-consumable** (persistent quantities, like seats or storage). Features are the atomic building blocks — everything else is built on them.
 
 <Card title="Features" icon="puzzle-piece" href="/documentation/concepts/features">
-  Learn about feature types and how to create them
+  Feature types and how to create them
 </Card>
 
-## Plans
+### Plans
 
-Plans bundle features together with a base price. Each plan represents a distinct pricing tier or package you offer — free, pro, enterprise, or any add-on. You define which features are included, how they're priced, and any properties like trials or auto-enable.
+Plans bundle features together with pricing. Each plan is a tier or package you offer — free, pro, enterprise, an add-on. A plan can carry a **dollar price**, a **credit grant**, or both, which is how one plan serves both paths at once.
 
 <Card title="Plans" icon="layer-group" href="/documentation/concepts/plans">
-  Learn about plan pricing, properties and groups
+  Plan pricing, properties, and groups
 </Card>
 
-## Plan Items
+### Plan items
 
-When you add a feature to a plan, it becomes a **plan item** with its own configuration. Included items grant a usage amount at no extra cost. Priced items add billing — either prepaid or usage-based — with options for billing units, tiers, and proration.
+Adding a feature to a plan makes it a **plan item** with its own configuration. An included item grants usage at no extra cost (the Lovable allowance). A priced item adds billing — prepaid or usage-based, with units, tiers, and proration (the Anthropic-API overage). Plan items are where the "what" meets the "how much."
 
-Plan items are where the "what" (features) meets the "how much" (pricing).
-
-<Card title="Plan Items" icon="sliders" href="/documentation/concepts/plan-items">
-  Configure grants, pricing and usage models
+<Card title="Plan items" icon="sliders" href="/documentation/concepts/plan-items">
+  Grants, pricing, and usage models
 </Card>
 
-## Subscriptions
+### Subscriptions
 
-When you attach a plan to a customer, Autumn creates a Stripe subscription under the hood and provisions balances for each feature in the plan. Subscriptions track status (active, trialing, past_due, etc.) and handle the payment lifecycle.
+Attaching a plan to a customer creates a **subscription**. It provisions a balance for each credit feature, sets the dollar price on its billing schedule, and tracks status (active, trialing, past_due, canceled) through the payment lifecycle.
 
 <Card title="Subscriptions" icon="arrows-repeat" href="/documentation/concepts/subscriptions">
-  How Autumn manages Stripe subscriptions
+  How UnitPay manages the subscription lifecycle
 </Card>
 
-## Balances
+### Balances
 
-Balances are the customer-facing result of everything above. Each plan item becomes a balance that tracks what the customer has been granted, what they've used, and what remains. Balances from multiple sources (plans, add-ons, top-ups) stack together, with shorter-interval balances consumed first.
+A balance is the customer-facing result of the credit path: what they were granted, what they've used, and what remains. Balances from multiple sources — plan grants, daily drips, add-ons, top-ups — stack together and are consumed in priority order, shorter intervals first.
 
-Your app interacts with Autumn primarily through balances — calling `/check` to gate access and `/track` to record usage.
+Your app interacts with the credit path through balances: `check` to gate access, `track` to record usage.
 
 <Card title="Balances" icon="scale-balanced" href="/documentation/concepts/balances">
-  Understand balance stacking, resets and deduction order
+  Stacking, resets, and deduction order
 </Card>
 
-## Runtime
+### Invoices
 
-Once your features, plans and pricing are configured, your app interacts with Autumn through a few core endpoints.
+An invoice is the customer-facing result of the dollar path. Usage and subscription charges aggregate into line items, then collect — automatically by card, or issued on NET terms for customers you bill by invoice.
+
+## At runtime
+
+Once your catalog is modeled, your app talks to UnitPay through a few core calls — the same ones whether the plan is dollars, credits, or both.
 
 <Steps>
-<Step title="Model your pricing in Autumn">
-Model your pricing plans in the Autumn UI, or through a config file. Define your free, paid and any add-on pricing tiers.
-
-You can link features to these plans and define their usage limits: both recurring (monthly, yearly), one-time top ups, rollovers, etc.
+<Step title="Model your pricing">
+Define your plans in the dashboard or a config file: free, paid, and add-on tiers. Attach features, and for each one set the grant (credits) or the price (dollars), with limits, resets, and rollovers.
 </Step>
-<Step title="Handle payments">
-The [attach](/api-reference/billing/attach) endpoint subscribes a customer to a plan or purchases a one-time product. It handles new subscriptions, upgrades, downgrades and add-ons — creating the Stripe subscription and provisioning balances automatically.
-
-Once paid, Autumn grants access to the features on their plan.
+<Step title="Attach a customer to a plan">
+The attach call subscribes a customer to a plan or buys a one-off product. It handles new subscriptions, upgrades, downgrades, and add-ons — setting the dollar price, provisioning credit balances, and starting collection.
 </Step>
-<Step title="Check permissions and limits">
-When a customer tries to do something (eg, use a credit), [check](/api-reference/core/check) in real-time whether they're allowed to based on their active plans and remaining balance.
-
-Set `send_event` to atomically deduct usage while checking.
+<Step title="Check before an action">
+When a customer tries to do something — send a message, call the API — `check` whether they're allowed, based on their plan and remaining balance. This is the credit path's real-time gate.
 </Step>
-<Step title="Track usage">
-If the customer is allowed access, let them use the feature. Afterwards, [track](/api-reference/core/track) the usage to update their balance, or bill them for any usage-pricing.
+<Step title="Track the usage">
+After the action, `track` it. On the credit path that deducts the balance; on the dollar path it adds a line to the next invoice. One call, routed by how the plan is priced.
 </Step>
 </Steps>
 
-Autumn also provides endpoints to [get customer billing data](/api-reference/customers/getOrCreateCustomer) (subscriptions, balances, invoices, payment methods), open Stripe billing portal, display usage analytics, handle org billing, and more.
+UnitPay also exposes endpoints to read full customer billing data (subscriptions, balances, invoices, payment methods), open the customer portal, show usage analytics, and manage contracts and organizations.
+
+<CardGroup cols={2}>
+<Card title="Get started" icon="rocket" href="/documentation/getting-started/setup">
+  Build your first plan and watch a balance or invoice update.
+</Card>
+<Card title="Configure pricing" icon="sliders" href="/documentation/modelling-pricing/credit-systems">
+  Recipes for credits, usage, prepaid, trials, and more.
+</Card>
+</CardGroup>
