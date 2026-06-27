@@ -24,7 +24,7 @@ import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
 </ParamField>
 
 <ParamField body="filters.type" type="string">
-  Ledger row type filter (`grant` / `consumption` / `expiry` / …).
+  Filter by the entry `type` — `credit`, `debit`, `hold`, `release`, `expire`, or `adjustment` (matched case-insensitively). This is the `type` column, not the more specific `reason`.
 </ParamField>
 
 <ParamField body="filters.featureId" type="string">
@@ -47,7 +47,7 @@ import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
 
 ### `entries`
 
-`CreditLedgerEntry[]` — flattened entries across all loaded pages, or `[]` while loading. Each entry's `type` is `'CREDIT'` (balance up) or `'DEBIT'` (balance down), with `reason`, `amount`, and the `balanceBefore` / `balanceAfter` snapshot.
+`CreditLedgerEntry[]` — flattened entries across all loaded pages, or `[]` while loading. Each entry's `type` is `'CREDIT'` (balance up) or `'DEBIT'` (balance down) — plus `'HOLD'` / `'RELEASE'` / `'EXPIRE'` / `'ADJUSTMENT'` — and a more specific `reason` (e.g. `'GRANT'`, `'USAGE_DEDUCTION'`, `'PACKAGE_PURCHASE'`, `'EXPIRATION'`), with `amount` and the `balanceBefore` / `balanceAfter` snapshot.
 
 ### `fetchNextPage()`
 
@@ -107,7 +107,7 @@ export default function LedgerDrawer({ creditCurrencyId }: { creditCurrencyId: s
   "creditAccountId": "cacc_01k2v8...",
   "creditCurrencyId": "ccur_01k0ai...",
   "type": "DEBIT",
-  "reason": "USAGE",
+  "reason": "USAGE_DEDUCTION",
   "amount": 120,
   "balanceBefore": 4370,
   "balanceAfter": 4250,
