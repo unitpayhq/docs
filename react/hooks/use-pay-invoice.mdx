@@ -51,7 +51,6 @@ export default function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
   const [form, setForm] = useState<null | { token: string }>(null);
 
   const { pay, isPending } = usePayInvoice(invoiceId, {
-    forceForm: true,
     onChargedInline: () => alert('Paid!'),
     onRequiresForm: (result) => setForm({ token: result.client.token }),
     onNoAction: () => alert('Nothing to pay.'),
@@ -63,7 +62,7 @@ export default function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
   }
 
   return (
-    <button onClick={() => pay()} disabled={isPending}>
+    <button onClick={() => pay({ forceForm: true })} disabled={isPending}>
       {isPending ? 'Processing…' : 'Pay now'}
     </button>
   );
@@ -71,7 +70,7 @@ export default function PayInvoiceButton({ invoiceId }: { invoiceId: string }) {
 ```
 
 <Note>
-  `forceForm: true` is passed in the second argument (`UsePayInvoiceOptions` extends `HandleSettlementOptions`), alongside your settlement callbacks. The `pay()` input only carries `idempotencyKey` / `forceForm` overrides per call.
+  `forceForm` is a per-call input — pass it to `pay({ forceForm: true })`, not to the hook's options argument. The second argument (`UsePayInvoiceOptions`, which equals `HandleSettlementOptions`) carries only your settlement callbacks (`onChargedInline`, `onRequiresForm`, `onNoAction`, …). The `pay()` input is where `idempotencyKey` and `forceForm` overrides live.
 </Note>
 
 ### `isPending`, `error`, …

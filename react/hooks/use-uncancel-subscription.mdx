@@ -11,7 +11,7 @@ import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
 
 ## Parameters
 
-`useUncancelSubscription(subscriptionId, options?)` — the subscription id is the first argument. The `cancel` alias takes no input (call `uncancel()`). `options` carries a single `onSuccess` callback:
+`useUncancelSubscription(subscriptionId, options?)` — the subscription id is the first argument. The `uncancel` alias takes no input (call `uncancel()`). `options` carries a single `onSuccess` callback:
 
 <ParamField body="onSuccess" type="(result: SubscriptionMutationResult) => void">
   Fires on a successful uncancel, receiving the post-mutation subscription state.

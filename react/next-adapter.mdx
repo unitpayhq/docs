@@ -45,16 +45,16 @@ import { UnitPayProvider } from '@unitpay/react';
   Your UnitPay secret key. Read it from a server-only environment variable — never expose it to the browser.
 </ParamField>
 
-<ParamField body="getCustomerId" type="(request: Request) => Promise<string>" required>
-  Resolve the authenticated customer for the incoming request (from your session/auth).
+<ParamField body="getCustomerId" type="(request: Request) => Promise<string | null>" required>
+  Resolve the authenticated customer for the incoming request (from your session/auth). Return `null` for an unauthenticated request — the handler responds `401`.
 </ParamField>
 
 <ParamField body="apiBaseUrl" type="string">
   UnitPay API base URL. Defaults to `https://api.useunitpay.com/v1`.
 </ParamField>
 
-<ParamField body="allowedOrigins" type="string[]">
-  Origins permitted to call the proxy. Requests with an `Origin` outside this list are rejected with `403`.
+<ParamField body="allowedOrigins" type="string[] | '*'">
+  Origins permitted to call the proxy. Requests with an `Origin` outside this list are rejected with `403`. Pass `'*'` to disable the check (not recommended in production). When omitted, the `Origin` check is skipped.
 </ParamField>
 
 <ParamField body="maxBodyBytes" type="number">

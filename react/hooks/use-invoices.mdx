@@ -17,7 +17,7 @@ This hook takes no arguments. The customer is resolved from the `<UnitPayProvide
 
 ### `invoices`
 
-`Invoice[]` — every invoice on the customer, newest first, or `[]` while loading or when none exist. Amounts (`totalAmount`, `amountDue`, `amountPaid`) are in minor units; `status` mirrors the DB enum (`draft` · `issued` · `partially_paid` · `paid` · `overdue` · `void` · `uncollectible`).
+`Invoice[]` — every invoice on the customer, or `[]` while loading or when none exist. Amounts (`totalAmount`, `amountDue`, `amountPaid`) are in minor units; `status` mirrors the DB enum (`draft` · `issued` · `partially_paid` · `paid` · `overdue` · `void` · `uncollectible`).
 
 ```tsx
 import { useInvoices } from '@unitpay/react';
