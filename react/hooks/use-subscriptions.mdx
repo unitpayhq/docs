@@ -1,0 +1,55 @@
+---
+title: "useSubscriptions"
+description: "List every subscription belonging to the current customer."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useSubscriptions` fetches all subscriptions for the customer in context — across every product, plan, and status — as a single cached list.
+
+<LearnHooksTip />
+
+## Parameters
+
+This hook takes no arguments. The customer is resolved from the `<UnitPayProvider>` context.
+
+## Returns
+
+### `subscriptions`
+
+`Subscription[]` — every subscription on the customer (up to 50), or `[]` while loading or when none exist.
+
+### `isLoading`
+
+`boolean` — `true` until the first fetch resolves.
+
+### `error`
+
+`Error | null` — the fetch error, or `null`.
+
+```tsx
+import { useSubscriptions } from '@unitpay/react';
+
+export default function SubscriptionList() {
+  const { subscriptions, isLoading, error } = useSubscriptions();
+
+  if (isLoading) return <p>Loading…</p>;
+  if (error) return <p>Failed to load subscriptions.</p>;
+  if (subscriptions.length === 0) return <p>No subscriptions yet.</p>;
+
+  return (
+    <ul>
+      {subscriptions.map((sub) => (
+        <li key={sub.id}>
+          {sub.planId} — {sub.status}
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+## See also
+
+- [useActiveSubscription](/react/hooks/use-active-subscription) — filter to live subscriptions only.
+- [useSubscription](/react/hooks/use-subscription) — fetch one subscription by id.

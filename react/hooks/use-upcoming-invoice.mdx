@@ -1,0 +1,91 @@
+---
+title: "useUpcomingInvoice"
+description: "Preview the next renewal invoice for a subscription."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useUpcomingInvoice` previews the next renewal for a subscription — the "you'll be charged $X on date Y" portal card. It's a pure read (`GET /v1/subscriptions/:id/upcoming-invoice`) that never mutates state; the server computes the line items from the current sub config (plan + addons + usage so far) at request time.
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="subscriptionId" type="string">
+  The subscription to preview. The query is disabled (and `invoice` stays `null`) while this is omitted.
+</ParamField>
+
+## Returns
+
+### `invoice`
+
+`UpcomingInvoice | null` — the renewal preview, or `null` when there is no upcoming renewal (canceled / ended subs, or before trial end) and while loading. Amounts are in minor units. `creditApplied` is always `0` in the preview.
+
+```tsx
+import { useUpcomingInvoice } from '@unitpay/react';
+
+export default function NextCharge({ subscriptionId }: { subscriptionId: string }) {
+  const { invoice, isLoading, error } = useUpcomingInvoice(subscriptionId);
+
+  if (isLoading) return <p>Loading…</p>;
+  if (error) return <p>Couldn’t load your next invoice.</p>;
+  if (!invoice) return <p>No upcoming renewal.</p>;
+
+  return (
+    <p>
+      Next charge: {invoice.amountDue} {invoice.currency} on{' '}
+      {new Date(invoice.billingDate).toLocaleDateString()}
+    </p>
+  );
+}
+```
+
+<Expandable title="UpcomingInvoice object">
+```json
+{
+  "subscriptionId": "sub_01k2x6...",
+  "planId": "plan_01k2x5...",
+  "planName": "Pro",
+  "currency": "usd",
+  "billingPeriodStart": "2026-07-01T00:00:00.000Z",
+  "billingPeriodEnd": "2026-07-31T23:59:59.999Z",
+  "billingDate": "2026-07-01T00:00:00.000Z",
+  "items": [
+    {
+      "description": "Pro plan",
+      "quantity": 1,
+      "unitPrice": 4900,
+      "amount": 4900,
+      "kind": "plan_fee"
+    },
+    {
+      "description": "API calls",
+      "quantity": 12000,
+      "unitPrice": 1,
+      "amount": 12000,
+      "kind": "metered_usage"
+    }
+  ],
+  "subtotal": 16900,
+  "discountAmount": 0,
+  "taxAmount": 0,
+  "totalAmount": 16900,
+  "amountDue": 16900,
+  "minimumSpend": 0,
+  "creditApplied": 0
+}
+```
+</Expandable>
+
+### `isLoading`
+
+`boolean` — `true` until the first fetch resolves.
+
+### `error`
+
+`Error | null` — the fetch error, or `null`.
+
+## See also
+
+- [useInvoices](/react/hooks/use-invoices) — list issued invoices for the customer.
+- [useActiveSubscription](/react/hooks/use-active-subscription) — find the live subscription to preview.

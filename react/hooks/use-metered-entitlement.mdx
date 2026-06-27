@@ -1,0 +1,100 @@
+---
+title: "useMeteredEntitlement"
+description: "Read a metered feature's usage, remaining quota, and reset window — and build a meter."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useMeteredEntitlement` is the typed wrapper around [`useEntitlement`](/react/hooks/use-entitlement) for metered features. It returns the full picture for a usage meter: how much has been consumed, how much is left, the limit, whether it's unlimited, the percentage used, and when the window resets.
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="featureSlug" type="string" required>
+  The feature's stable slug.
+</ParamField>
+
+<ParamField body="options.requestedUsage" type="number">
+  Capacity probe — "would access be granted if the customer consumed N units now?". Setting this forces a live `/check` call (the bulk cache only carries the static `remaining`).
+</ParamField>
+
+<ParamField body="options.fallback" type="{ access: boolean; remaining?: number; isUnlimited?: boolean; limit?: number; usage?: number }">
+  Type-safe defaults returned while loading or when no entitlement exists. When used, `isFallback` is `true`.
+</ParamField>
+
+## Returns
+
+### `access`
+
+`true` when the customer has the metered feature.
+
+### `remaining`
+
+Quota left this period — **granted − usage**. This is the canonical "what's left" reading for metered features (not `balance`, which is a credit-wallet concept).
+
+```tsx
+import { useMeteredEntitlement } from '@unitpay/react';
+
+export default function ApiQuota() {
+  const { access, usage, limit, remaining, percentage, nextResetAt, isUnlimited, isLoading, error } =
+    useMeteredEntitlement('api-calls-ftr');
+
+  if (isLoading) return <div>Loading…</div>;
+  if (error) return <div>Couldn’t load usage.</div>;
+  if (!access) return <div>Upgrade to call the API.</div>;
+  if (isUnlimited) return <div>Unlimited API calls</div>;
+
+  return (
+    <div>
+      <progress value={percentage} max={100} />
+      <p>
+        {usage} / {limit} used · {remaining} left
+      </p>
+      {nextResetAt && <p>Resets {new Date(nextResetAt).toLocaleDateString()}</p>}
+    </div>
+  );
+}
+```
+
+### `usage`, `limit`
+
+`usage` is consumed this period; `limit` is the granted allowance for the period.
+
+### `percentage`
+
+`usage / limit × 100`. `0` when the feature is unlimited or the limit is 0.
+
+### `isUnlimited`
+
+`true` when the feature has no cap. When `true`, ignore `limit`, `remaining`, and `percentage`.
+
+### `nextResetAt`
+
+ISO timestamp of the next reset, or `null`.
+
+### Live capacity probe with `requestedUsage`
+
+```tsx
+import { useMeteredEntitlement } from '@unitpay/react';
+
+export default function BulkImportButton({ rows }: { rows: number }) {
+  // Forces a server-side check: do we have headroom for `rows` more units?
+  const { access, isLoading } = useMeteredEntitlement('api-calls-ftr', {
+    requestedUsage: rows,
+  });
+  return (
+    <button disabled={isLoading || !access}>
+      {access ? `Import ${rows} rows` : 'Not enough quota'}
+    </button>
+  );
+}
+```
+
+### `isFallback`
+
+`true` when the returned values came from `options.fallback` rather than a live read.
+
+### `isLoading`, `error`
+
+`isLoading` is `true` while the value resolves; `error` is the underlying query error, or `null`.

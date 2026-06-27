@@ -1,0 +1,46 @@
+---
+title: "BooleanGate"
+description: "Gate UI behind an on/off feature flag."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`BooleanGate` renders its children only when the customer has access to a boolean feature. It resolves through [`useBooleanEntitlement`](/react/hooks/use-boolean-entitlement), served from the [`useCustomer`](/react/hooks/use-customer) cache.
+
+<LearnHooksTip />
+
+## Usage
+
+```tsx
+import { BooleanGate } from '@unitpay/react';
+
+export default function Example() {
+  return (
+    <BooleanGate slug="sso" noAccessComponent={<UpgradePrompt />}>
+      <SSOSettings />
+    </BooleanGate>
+  );
+}
+```
+
+## Props
+
+<ParamField body="slug" type="string" required>
+  The feature's stable slug.
+</ParamField>
+
+<ParamField body="children" type="ReactNode" required>
+  Rendered when access is granted.
+</ParamField>
+
+<ParamField body="noAccessComponent" type="ReactNode" default="null">
+  Rendered when access is denied.
+</ParamField>
+
+<ParamField body="loadingComponent" type="ReactNode" default="null">
+  Rendered while the entitlement is loading.
+</ParamField>
+
+<ParamField body="fallback" type="{ access: boolean }">
+  Type-safe default returned while loading or on a cache miss.
+</ParamField>

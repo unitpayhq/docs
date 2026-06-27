@@ -1,0 +1,77 @@
+---
+title: "useCancelSubscription"
+description: "Cancel a subscription, immediately or at period end."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useCancelSubscription` is a mutation that cancels a subscription. Cancellation moves no money, so — unlike [useChangePlan](/react/hooks/use-change-plan) — it does **not** return a [SettleOutcome](/react/settlement). It resolves to a plain `SubscriptionMutationResult` describing the post-mutation state.
+
+<LearnHooksTip />
+
+## Parameters
+
+`useCancelSubscription(subscriptionId, options?)` — the subscription id is the first argument. `options` carries a single `onSuccess` callback:
+
+<ParamField body="onSuccess" type="(result: SubscriptionMutationResult) => void">
+  Fires on a successful cancel, receiving the post-mutation subscription state.
+</ParamField>
+
+The returned `cancel` alias accepts (all optional — call `cancel()` for a default period-end cancel):
+
+<ParamField body="cancelImmediately" type="boolean">
+  Cancel right now instead of at the end of the current billing period.
+</ParamField>
+
+<ParamField body="cancellationReason" type="string">
+  Machine-readable reason code stored on the subscription.
+</ParamField>
+
+<ParamField body="cancellationNote" type="string">
+  Free-text note explaining the cancellation.
+</ParamField>
+
+## Returns
+
+A React Query mutation plus a `cancel` alias.
+
+### `cancel(input?)`
+
+`(input?) => Promise<SubscriptionMutationResult>` — ergonomic alias for `mutateAsync`. Resolves to `{ subscriptionId, status, cancelAtPeriodEnd, effectiveAt }`.
+
+### `isPending`
+
+`boolean` — `true` while the mutation is in flight.
+
+### `error`
+
+`Error | null` — the mutation error, or `null`.
+
+```tsx
+import { useCancelSubscription } from '@unitpay/react';
+
+export default function CancelButton({ subscriptionId }: { subscriptionId: string }) {
+  const { cancel, isPending } = useCancelSubscription(subscriptionId, {
+    onSuccess: (result) =>
+      alert(
+        result.cancelAtPeriodEnd
+          ? `Cancels on ${result.effectiveAt}`
+          : 'Canceled immediately.',
+      ),
+  });
+
+  return (
+    <button
+      onClick={() => cancel({ cancellationReason: 'too_expensive' })}
+      disabled={isPending}
+    >
+      {isPending ? 'Canceling…' : 'Cancel subscription'}
+    </button>
+  );
+}
+```
+
+## See also
+
+- [useUncancelSubscription](/react/hooks/use-uncancel-subscription) — revert a scheduled cancellation.
+- [useChangePlan](/react/hooks/use-change-plan) — downgrade instead of canceling outright.

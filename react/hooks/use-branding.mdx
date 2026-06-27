@@ -1,0 +1,51 @@
+---
+title: "useBranding"
+description: "Merchant branding for the current org — name, logo, website, and theme config."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useBranding` returns the customer-facing merchant identity for the current org — what the portal renders in its header instead of a hardcoded asset. Read-only, from `GET /v1/branding`, and cached aggressively since branding changes rarely. It's managed in the merchant dashboard.
+
+<LearnHooksTip />
+
+## Parameters
+
+None.
+
+## Returns
+
+### `branding`
+
+The `Branding` object, or `null` while loading.
+
+<ParamField body="name" type="string">Merchant display name. Always present.</ParamField>
+<ParamField body="logo" type="string | null">Merchant logo URL, or `null` if none uploaded.</ParamField>
+<ParamField body="website" type="string | null">Merchant website URL, or `null` if unset — powers the portal's "Return to {merchant}" back-link.</ParamField>
+<ParamField body="branding" type="Record<string, unknown> | null">Typed appearance/theme config (accents, CSS overrides), or `null` if unset.</ParamField>
+
+```tsx
+import { useBranding } from '@unitpay/react';
+
+export default function PortalHeader() {
+  const { branding, isLoading } = useBranding();
+  if (isLoading || !branding) return null;
+
+  return (
+    <header>
+      {branding.logo ? (
+        <img src={branding.logo} alt={branding.name} height={28} />
+      ) : (
+        <span>{branding.name}</span>
+      )}
+      {branding.website ? (
+        <a href={branding.website}>Return to {branding.name}</a>
+      ) : null}
+    </header>
+  );
+}
+```
+
+### `isLoading`, `error`
+
+`isLoading` is `true` until the first fetch resolves. `error` is the query error, or `null`.

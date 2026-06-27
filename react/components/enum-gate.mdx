@@ -1,0 +1,50 @@
+---
+title: "EnumGate"
+description: "Gate UI behind an enum feature's allowed value set."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`EnumGate` renders its children only when the customer has access to an enum feature. Pass `requestedValues` to probe whether specific values are in the allowed set. It resolves through [`useEnumEntitlement`](/react/hooks/use-enum-entitlement), served from the [`useCustomer`](/react/hooks/use-customer) cache.
+
+<LearnHooksTip />
+
+## Usage
+
+```tsx
+import { EnumGate } from '@unitpay/react';
+
+export default function Example() {
+  return (
+    <EnumGate slug="export-formats" requestedValues={['pdf']} noAccessComponent={<UpgradePrompt />}>
+      <ExportPdfButton />
+    </EnumGate>
+  );
+}
+```
+
+## Props
+
+<ParamField body="slug" type="string" required>
+  The feature's stable slug.
+</ParamField>
+
+<ParamField body="children" type="ReactNode" required>
+  Rendered when access is granted.
+</ParamField>
+
+<ParamField body="requestedValues" type="string[]">
+  Probe whether these values are in the allowed enum set. Forces a live `POST /v1/customers/:id/check`. Omit to gate on whether the feature is granted at all.
+</ParamField>
+
+<ParamField body="noAccessComponent" type="ReactNode" default="null">
+  Rendered when access is denied (no entitlement, or a requested value is outside the allowed set).
+</ParamField>
+
+<ParamField body="loadingComponent" type="ReactNode" default="null">
+  Rendered while the entitlement is loading.
+</ParamField>
+
+<ParamField body="fallback" type="{ access: boolean; enumValues: string[] }">
+  Type-safe default returned while loading or on a cache miss.
+</ParamField>

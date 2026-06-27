@@ -1,0 +1,50 @@
+---
+title: "CreditGate"
+description: "Gate UI behind a minimum credit-wallet balance."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`CreditGate` renders its children only when the customer has access to a credit-backed feature **and** their wallet balance is at least `requiredBalance` (default `1`). It resolves through [`useCreditEntitlement`](/react/hooks/use-credit-entitlement), served from the [`useCustomer`](/react/hooks/use-customer) cache.
+
+<LearnHooksTip />
+
+## Usage
+
+```tsx
+import { CreditGate } from '@unitpay/react';
+
+export default function Example() {
+  return (
+    <CreditGate slug="ai-credits" requiredBalance={10} noAccessComponent={<TopUpPrompt />}>
+      <GenerateButton />
+    </CreditGate>
+  );
+}
+```
+
+## Props
+
+<ParamField body="slug" type="string" required>
+  The feature's stable slug.
+</ParamField>
+
+<ParamField body="children" type="ReactNode" required>
+  Rendered when access is granted and the balance meets `requiredBalance`.
+</ParamField>
+
+<ParamField body="requiredBalance" type="number" default="1">
+  Minimum credit balance required to render children.
+</ParamField>
+
+<ParamField body="noAccessComponent" type="ReactNode" default="null">
+  Rendered when access is denied or the balance is below `requiredBalance`.
+</ParamField>
+
+<ParamField body="loadingComponent" type="ReactNode" default="null">
+  Rendered while the entitlement is loading.
+</ParamField>
+
+<ParamField body="fallback" type="{ access: boolean; creditBalance: number }">
+  Type-safe default returned while loading or on a cache miss.
+</ParamField>

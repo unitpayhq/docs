@@ -1,0 +1,91 @@
+---
+title: "useCheckoutPreview"
+description: "Server-driven checkout preview — what the customer owes today and what changes, before they commit."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useCheckoutPreview` returns a server-computed preview of a checkout action — amount due today, the upcoming schedule, credit impact, line items, and warnings — before anything is charged. It calls `POST /v1/checkout/sessions/preview` with a discriminated input. Pass `null` to disable (e.g. while inputs are still being assembled). `customerId` is filled from context — callers omit it.
+
+<Note>
+  For plan-**change** previews, use [`useSubscription(id).previewChange()`](/react/hooks/use-subscription) instead — it returns a richer shape (proration, entitlement diffs, direction/timing).
+</Note>
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="input" type="CheckoutPreviewInput | null" required>
+  The action to preview, a discriminated union on `purpose`. Pass `null` to hold the query inert.
+
+  <Expandable title="purpose variants">
+    <ParamField body="subscription" type="{ purpose: 'subscription'; planId: string; subscriptionId?: string; amountCents?: number }">
+      Preview subscribing to (or starting) a plan.
+    </ParamField>
+    <ParamField body="addon_purchase" type="{ purpose: 'addon_purchase'; planId: string; subscriptionId: string }">
+      Preview attaching an addon plan to an existing subscription.
+    </ParamField>
+    <ParamField body="credit_package" type="{ purpose: 'credit_package'; creditPackageId: string }">
+      Preview buying a fixed credit package.
+    </ParamField>
+    <ParamField body="credit_topup" type="{ purpose: 'credit_topup'; creditCurrencyId: string; amountCents: number }">
+      Preview a custom-amount credit top-up into one wallet.
+    </ParamField>
+    <ParamField body="invoice_payment" type="{ purpose: 'invoice_payment'; invoiceId: string }">
+      Preview paying an outstanding invoice.
+    </ParamField>
+    <ParamField body="payment_method_update" type="{ purpose: 'payment_method_update' }">
+      Preview a payment-method update (no charge).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Returns
+
+### `preview`
+
+The `CheckoutPreviewResult`, or `null` while loading / when disabled. It extends the shared base shape with the per-purpose `details` payload:
+
+<ParamField body="dueToday" type="DueToday">Discriminated by `kind`: `charge_now` (`cents`, `currency`), `invoice_later` (`cents`, `netDays`, `estimatedDate`), or `no_charge`.</ParamField>
+<ParamField body="lineItems" type="PreviewLineItem[]">`{ description, unitAmount, quantity, subtotal, muted? }` rows.</ParamField>
+<ParamField body="subtotal / discount / creditsApplied / tax / total" type="number">Money breakdown in minor units.</ParamField>
+<ParamField body="schedule" type="PreviewSchedule">Optional `{ date, amountCents? }` for the next charge.</ParamField>
+<ParamField body="creditImpact" type="CreditImpact">Optional wallet delta — `{ currencyName, denomination, minorUnitScale, currentBalance, delta, afterBalance, … }`.</ParamField>
+<ParamField body="warnings" type="PreviewWarning[]">`{ code, params? }` — e.g. `trial_requires_payment_method`, `customer_has_no_payment_method`.</ParamField>
+<ParamField body="purpose / mode / details" type="-">Echoes the purpose; `details` is the per-purpose payload (e.g. `details.subscription`, `details.creditTopup`).</ParamField>
+
+### `refresh()`
+
+`() => Promise<void>` — refetch the preview (e.g. after the customer edits the amount).
+
+```tsx
+import { useCheckoutPreview } from '@unitpay/react';
+
+export default function TopUpPreview({ creditCurrencyId }: { creditCurrencyId: string }) {
+  const { preview, isLoading, error, refresh } = useCheckoutPreview({
+    purpose: 'credit_topup',
+    creditCurrencyId,
+    amountCents: 2000,
+  });
+
+  if (isLoading) return <div>Calculating…</div>;
+  if (error || !preview) return <div>Couldn’t preview.</div>;
+
+  return (
+    <div>
+      {preview.dueToday.kind === 'charge_now' && (
+        <div>Due today: {preview.dueToday.cents / 100} {preview.dueToday.currency}</div>
+      )}
+      {preview.creditImpact && (
+        <div>New balance: {preview.creditImpact.afterBalance}</div>
+      )}
+      {preview.warnings.map((w) => <div key={w.code}>⚠ {w.code}</div>)}
+      <button onClick={() => refresh()}>Recalculate</button>
+    </div>
+  );
+}
+```
+
+### `isLoading`, `error`
+
+`isLoading` is `true` while the preview is fetching or refetching. `error` is the query error, or `null`.

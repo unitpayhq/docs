@@ -1,0 +1,47 @@
+---
+title: "useBilling"
+description: "Access the imperative UnitPayClient for ad-hoc and non-React billing calls."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useBilling` returns the underlying `UnitPayClient` bound to the active portal token. Use it for ad-hoc imperative calls and non-render contexts — event handlers, async flows, anything not tied to the render lifecycle. For form submissions and anything that should integrate with React Query cache / loading / error state, prefer the dedicated mutation hooks (`useChangePlan`, `useTopUp`, `useAttachAddon`, …) where they exist.
+
+<LearnHooksTip />
+
+## Parameters
+
+None.
+
+<Warning>
+  `useBilling` **throws** if no `portalToken` is set on `<UnitPayProvider>`. This surfaces the misconfiguration at first use rather than letting calls silently no-op. Only call it under a provider configured with a portal token.
+</Warning>
+
+## Returns
+
+### `UnitPayClient`
+
+The imperative client instance. It exposes resource accessors (e.g. `billing.subscription(id)`, `billing.usage`) plus settlement helpers like `handleSettlement`.
+
+```tsx
+import { useBilling } from '@unitpay/react';
+import { useRouter } from 'next/navigation';
+
+export default function ChangePlanButton({ subId, newPlanId }: { subId: string; newPlanId: string }) {
+  const billing = useBilling();
+  const router = useRouter();
+
+  async function handleChange() {
+    const result = await billing.subscription(subId).change({ newPlanId });
+    billing.handleSettlement(result, {
+      onChargedInline: () => router.push('/billing'),
+    });
+  }
+
+  return <button onClick={handleChange}>Switch plan</button>;
+}
+```
+
+<Tip>
+  Reach for a dedicated hook first — `useBilling` is the escape hatch for flows the typed hooks don't cover.
+</Tip>

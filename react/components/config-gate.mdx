@@ -1,0 +1,48 @@
+---
+title: "ConfigGate"
+description: "Gate UI behind a config feature and render with its value."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`ConfigGate` renders its children only when the customer has access to a config-valued feature, passing the resolved value into a render-prop. It resolves through [`useConfigEntitlement`](/react/hooks/use-config-entitlement), served from the [`useCustomer`](/react/hooks/use-customer) cache.
+
+<LearnHooksTip />
+
+## Usage
+
+`children` is a function that receives the config value:
+
+```tsx
+import { ConfigGate } from '@unitpay/react';
+
+export default function Example() {
+  return (
+    <ConfigGate slug="support-tier" noAccessComponent={<DefaultSupport />}>
+      {(value) => <SupportBanner tier={value} />}
+    </ConfigGate>
+  );
+}
+```
+
+## Props
+
+<ParamField body="slug" type="string" required>
+  The feature's stable slug.
+</ParamField>
+
+<ParamField body="children" type="(value: number | string) => ReactNode" required>
+  Render-prop called with the resolved config value when access is granted. If access is denied or the value is `null`, `noAccessComponent` renders instead.
+</ParamField>
+
+<ParamField body="noAccessComponent" type="ReactNode" default="null">
+  Rendered when access is denied or no value is present.
+</ParamField>
+
+<ParamField body="loadingComponent" type="ReactNode" default="null">
+  Rendered while the entitlement is loading.
+</ParamField>
+
+<ParamField body="fallback" type="{ access: boolean; value: number | string }">
+  Type-safe default returned while loading or on a cache miss.
+</ParamField>

@@ -1,0 +1,189 @@
+---
+title: "useCustomer"
+description: "Read the current customer, their entitlements, and run account + billing actions."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useCustomer` is the root data hook for the customer portal. It loads the customer record and their full entitlement map in one place, exposes a synchronous cache-based `check()` for gating UI, and bundles the self-service write actions: update the account, start a hosted payment-method setup, or pay an invoice.
+
+<LearnHooksTip />
+
+## Returns
+
+### `customer`
+
+The customer record, or `null` while loading. See [`useCustomer().update()`](#update-input) for editable fields.
+
+```tsx
+import { useCustomer } from '@unitpay/react';
+
+export default function AccountName() {
+  const { customer, isLoading, error } = useCustomer();
+  if (isLoading) return <div>Loading…</div>;
+  if (error) return <div>Couldn’t load your account.</div>;
+  return <div>{customer?.name}</div>;
+}
+```
+
+<Expandable title="customer object">
+```json
+{
+  "id": "cus_01ktxbxs2re8nsdfmzxw0gh988",
+  "organizationId": "org_01j9x...",
+  "externalId": "user_42",
+  "name": "Acme Inc.",
+  "type": "company",
+  "legalName": "Acme Incorporated",
+  "registrationNumber": "12345678",
+  "domain": "acme.com",
+  "taxId": "GB999999973",
+  "email": "billing@acme.com",
+  "billingEmail": "ap@acme.com",
+  "invoiceEmails": ["finance@acme.com"],
+  "invoiceRemindersEnabled": true,
+  "phone": "+1 555 0100",
+  "language": "en",
+  "timezone": "America/New_York",
+  "country": "US",
+  "addressLine1": "1 Market St",
+  "addressLine2": null,
+  "addressCity": "San Francisco",
+  "addressRegion": "CA",
+  "addressPostalCode": "94105",
+  "addressCountry": "US",
+  "taxExempt": false,
+  "taxRateOverride": null,
+  "defaultPaymentMethodId": "pm_01j9x...",
+  "status": "active",
+  "metadata": {},
+  "createdAt": "2026-01-04T10:00:00.000Z",
+  "updatedAt": "2026-06-20T08:15:00.000Z"
+}
+```
+</Expandable>
+
+### `entitlements`
+
+A `Record<featureSlug, EntitlementValue>` of every feature the customer has access to, keyed by slug. This is the single fetch that powers [entitlement gates](/react/components/overview) and the typed `use*Entitlement` hooks — one HTTP call serves the whole tree. Each value is discriminated by `type` (`boolean` / `metered` / `credit` / `config` / `enum`).
+
+```tsx
+import { useCustomer } from '@unitpay/react';
+
+export default function Slugs() {
+  const { entitlements } = useCustomer();
+  return <pre>{Object.keys(entitlements).join('\n')}</pre>;
+}
+```
+
+### `check(featureSlug, options?)`
+
+Synchronous, cache-based access check. Reads the already-loaded `entitlements` map and returns `{ allowed, deniedReason }` — no network call. Use it to gate UI affordances inline. For metered and credit features, pass `{ requiredBalance }` to require more than the default of 1 unit/credit.
+
+<Note>
+  `check()` reads the local entitlement cache for instant UI decisions. Pair it with a server-side check (or `useMeteredEntitlement({ requestedUsage })`) before granting access to anything that must be secure.
+</Note>
+
+`deniedReason` is one of `not_loaded`, `no_entitlement`, `usage_exceeded`, or `credit_exhausted`.
+
+```tsx
+import { useCustomer } from '@unitpay/react';
+
+export default function ExportButton() {
+  const { check } = useCustomer();
+  const { allowed, deniedReason } = check('csv-export-ftr');
+  return (
+    <button disabled={!allowed}>
+      {allowed ? 'Export CSV' : `Unavailable (${deniedReason})`}
+    </button>
+  );
+}
+```
+
+**Parameters**
+
+<ParamField body="featureSlug" type="string" required>
+  The feature's stable slug.
+</ParamField>
+
+<ParamField body="options.requiredBalance" type="number">
+  For metered/credit features, the amount the customer must have available for `allowed` to be `true`. Defaults to `1`.
+</ParamField>
+
+### `update(input)`
+
+Patch the customer record (the portal's Account Settings tab). Returns the updated `Customer` and seeds it into the cache, so the UI reflects the new values without a refetch. Server-side validation applies — an invalid email throws via the SDK error model. Track the in-flight state with `isUpdating`.
+
+```tsx
+import { useCustomer } from '@unitpay/react';
+import { useState } from 'react';
+
+export default function BillingEmailForm() {
+  const { customer, update, isUpdating } = useCustomer();
+  const [email, setEmail] = useState(customer?.billingEmail ?? '');
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await update({ billingEmail: email });
+      }}
+    >
+      <input value={email} onChange={(e) => setEmail(e.target.value)} />
+      <button disabled={isUpdating}>{isUpdating ? 'Saving…' : 'Save'}</button>
+    </form>
+  );
+}
+```
+
+**Parameters**
+
+<ParamField body="input" type="UpdateCustomerInput" required>
+  Partial customer fields to patch. Supports identity (`name`, `email`, `phone`, `billingEmail`, `invoiceEmails`, `invoiceRemindersEnabled`, `legalName`, `taxId`, `registrationNumber`, `domain`), locale (`language`, `timezone`, `country`), the structured billing address (`addressLine1`/`addressLine2`/`addressCity`/`addressRegion`/`addressPostalCode`/`addressCountry` — pass `null` to clear an address field), and `metadata`.
+</ParamField>
+
+### `setupPayment(options?)`
+
+Mints a hosted payment-method-update link and, by default, redirects the browser to it. Powers the "Add card" / "Change card" CTAs. Pass `{ redirect: false }` to receive the `{ token, hostedUrl }` payload without navigating (e.g. to open it in a modal or new tab yourself).
+
+```tsx
+import { useCustomer } from '@unitpay/react';
+
+export default function AddCard() {
+  const { setupPayment } = useCustomer();
+  return <button onClick={() => setupPayment()}>Add a card</button>;
+}
+```
+
+**Parameters**
+
+<ParamField body="options.redirect" type="boolean">
+  When not `false`, redirect the browser to `hostedUrl`. Defaults to `true`. Set to `false` to handle the returned URL yourself.
+</ParamField>
+
+### `payInvoice(invoiceId, options?)`
+
+Mints a hosted invoice-payment link for the given invoice and redirects the browser to it. Powers the "Pay invoice" CTA on outstanding balances and invoice rows. As with `setupPayment`, `{ redirect: false }` returns `{ token, hostedUrl }` without navigating.
+
+```tsx
+import { useCustomer } from '@unitpay/react';
+
+export default function PayButton({ invoiceId }: { invoiceId: string }) {
+  const { payInvoice } = useCustomer();
+  return <button onClick={() => payInvoice(invoiceId)}>Pay now</button>;
+}
+```
+
+**Parameters**
+
+<ParamField body="invoiceId" type="string" required>
+  The invoice to collect payment for.
+</ParamField>
+
+<ParamField body="options.redirect" type="boolean">
+  When not `false`, redirect the browser to `hostedUrl`. Defaults to `true`.
+</ParamField>
+
+### `isLoading`, `isUpdating`, `error`
+
+`isLoading` is `true` until both the customer record and the entitlement map have loaded. `isUpdating` is `true` while an `update()` mutation is in flight. `error` is the first error from either underlying query, or `null`.

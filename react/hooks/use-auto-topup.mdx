@@ -1,0 +1,128 @@
+---
+title: "useAutoTopUp"
+description: "Manage a single wallet's auto-topup rule — read state and upsert / disable."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useAutoTopUp` manages the auto-topup rule for one credit currency. Reads piggyback on [useCreditAccounts](/react/hooks/use-credit-accounts) (no extra fetch — `autoTopup` and `autoTopupRuntime` are already inline on each wallet row); `set()` and `disable()` upsert the rule and re-fetch the wallet so the card reflects the new state immediately.
+
+<LearnHooksTip />
+
+The wallet's `denomination` decides the rule shape: `'unit'` (SKU credits) → use `set({ mode: 'package', … })`; a fiat code (`'usd'`, `'eur'`, …) → use `set({ mode: 'amount', … })`. The server validates `mode` against the target currency's denomination. All monetary fields (`threshold`, `topupAmount`, `monthlyChargeLimit`) are minor units of that denomination.
+
+## Parameters
+
+<ParamField body="creditCurrencyId" type="string" required>
+  The wallet currency whose auto-topup rule to manage.
+</ParamField>
+
+## Returns
+
+### `rule`
+
+`AutoTopupConfig | null` — current config (`enabled`, `threshold`, `packageId`, `amount`, `monthlyChargeLimit`), or `null` when no `credit_account` exists for this currency yet.
+
+### `runtime`
+
+`AutoTopupRuntime | null` — derived counters (`lastFiredAt`, `lastFailedAt`, `consecutiveFailures`, `totalFiresCount`, `isPending`, `monthToDateCharge`), or `null` with no account.
+
+### `effectiveFundingMethod`
+
+`'charge_automatically' | 'send_invoice' | null` — how the next auto-fire will fund (PSP off-session charge vs. one-off invoice), derived from the customer's collection method.
+
+### `currency`
+
+`CreditAccountCurrency | null` — the wallet's currency metadata, or `null` when the customer hasn't touched this currency yet. Use `currency.denomination` to pick the form variant without a second hook call.
+
+### `denomination`
+
+`'unit' | 'usd' | … | null` — convenience accessor for `currency?.denomination`.
+
+### `set(input)`
+
+`(input: SetAutoTopUpInput) => Promise<AutoTopUpRule>` — upserts the rule. Auto-creates the credit account if missing. `input` is a discriminated union on `mode`:
+
+<ParamField body="mode" type="'package' | 'amount'" required>
+  `'package'` for `unit`-denominated wallets (buy a fixed SKU); `'amount'` for fiat wallets (refill a free-form $ amount).
+</ParamField>
+
+<ParamField body="creditPackageId" type="string" required>
+  **`mode: 'package'` only.** The SKU to auto-purchase when the balance drops below `threshold`.
+</ParamField>
+
+<ParamField body="topupAmount" type="number" required>
+  **`mode: 'amount'` only.** Amount to add per fire, in minor units of the fiat denomination.
+</ParamField>
+
+<ParamField body="threshold" type="number" required>
+  Balance (minor units) at or below which the rule fires.
+</ParamField>
+
+<ParamField body="monthlyChargeLimit" type="number">
+  Optional cap (minor units) on total auto-topup spend per calendar month. `null` to clear.
+</ParamField>
+
+<ParamField body="enabled" type="boolean">
+  Optional. Defaults to enabled on upsert; set `false` to stage a disabled rule.
+</ParamField>
+
+### `disable()`
+
+`() => Promise<void>` — soft-disables the rule, keeping the rest of the config so a later re-enable pre-fills.
+
+### `isLoading` / `isMutating` / `error`
+
+`isLoading` while the underlying wallet fetch resolves; `isMutating` while a `set()` or `disable()` is in flight; `error` is the read error or `null`.
+
+```tsx
+import { useAutoTopUp } from '@unitpay/react';
+
+export default function AutoTopUpToggle({ creditCurrencyId }: { creditCurrencyId: string }) {
+  const { rule, denomination, set, disable, isMutating } = useAutoTopUp(creditCurrencyId);
+
+  const enable = () =>
+    denomination === 'unit'
+      ? set({ mode: 'package', creditPackageId: 'cpkg_123', threshold: 1000 })
+      : set({ mode: 'amount', topupAmount: 2000, threshold: 1000, monthlyChargeLimit: 50000 });
+
+  return rule?.enabled ? (
+    <button onClick={() => disable()} disabled={isMutating}>
+      Disable auto-topup
+    </button>
+  ) : (
+    <button onClick={enable} disabled={isMutating}>
+      Enable auto-topup
+    </button>
+  );
+}
+```
+
+<Expandable title="AutoTopUpRule object (returned by set())">
+```json
+{
+  "customerId": "cus_01ktx...",
+  "creditCurrencyId": "ccur_01k0ai...",
+  "creditAccountId": "cacc_01k2v8...",
+  "enabled": true,
+  "threshold": 1000,
+  "creditPackageId": "cpkg_123",
+  "topupAmount": null,
+  "monthlyChargeLimit": 50000,
+  "effectiveFundingMethod": "charge_automatically",
+  "runtime": {
+    "lastFiredAt": "2026-06-18T09:12:00.000Z",
+    "lastFailedAt": null,
+    "consecutiveFailures": 0,
+    "totalFiresCount": 3,
+    "isPending": false,
+    "monthToDateCharge": 3000
+  }
+}
+```
+</Expandable>
+
+## See also
+
+- [useTopupHistory](/react/hooks/use-topup-history) — the log of past auto + manual top-up attempts.
+- [useCreditAccounts](/react/hooks/use-credit-accounts) — the wallet this rule lives on.

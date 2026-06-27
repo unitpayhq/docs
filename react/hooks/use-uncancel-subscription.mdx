@@ -1,0 +1,55 @@
+---
+title: "useUncancelSubscription"
+description: "Revert a scheduled cancellation on a subscription."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useUncancelSubscription` is a mutation that reverses a pending cancellation, keeping the subscription live. Like cancel, it moves no money and so does **not** return a [SettleOutcome](/react/settlement) — it resolves to a plain `SubscriptionMutationResult` with the post-mutation state.
+
+<LearnHooksTip />
+
+## Parameters
+
+`useUncancelSubscription(subscriptionId, options?)` — the subscription id is the first argument. The `cancel` alias takes no input (call `uncancel()`). `options` carries a single `onSuccess` callback:
+
+<ParamField body="onSuccess" type="(result: SubscriptionMutationResult) => void">
+  Fires on a successful uncancel, receiving the post-mutation subscription state.
+</ParamField>
+
+## Returns
+
+A React Query mutation plus an `uncancel` alias.
+
+### `uncancel()`
+
+`() => Promise<SubscriptionMutationResult>` — ergonomic alias for `mutateAsync`. Resolves to `{ subscriptionId, status, cancelAtPeriodEnd, effectiveAt }`.
+
+### `isPending`
+
+`boolean` — `true` while the mutation is in flight.
+
+### `error`
+
+`Error | null` — the mutation error, or `null`.
+
+```tsx
+import { useUncancelSubscription } from '@unitpay/react';
+
+export default function ResumeButton({ subscriptionId }: { subscriptionId: string }) {
+  const { uncancel, isPending } = useUncancelSubscription(subscriptionId, {
+    onSuccess: (result) => alert(`Subscription is ${result.status} again.`),
+  });
+
+  return (
+    <button onClick={() => uncancel()} disabled={isPending}>
+      {isPending ? 'Resuming…' : 'Keep my subscription'}
+    </button>
+  );
+}
+```
+
+## See also
+
+- [useCancelSubscription](/react/hooks/use-cancel-subscription) — schedule the cancellation this hook reverts.
+- [useActiveSubscription](/react/hooks/use-active-subscription) — re-read the live subscription afterward.

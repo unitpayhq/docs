@@ -1,0 +1,78 @@
+---
+title: "usePricing"
+description: "The full public pricing matrix for one product — tiers, plans, entitlements, credit packages, and addons."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`usePricing` returns the complete customer-facing catalog for one product from `GET /v1/public/pricing/:productId`: tiers, plans-per-tier (interval variants), entitlements, credit packages, addons, and a canonical top-level `features[]` row list for building a pricing matrix. The server filters to self-serve tiers automatically. This is the hook customer-facing pricing pages want — not [`usePlans`](/react/hooks/use-plans), which is the flat live-plan list.
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="productId" type="string">
+  The product to load pricing for. **Optional** — when omitted, it's derived in this order:
+
+  1. Explicit arg — `usePricing('prod_xxx')`
+  2. `UnitPayConfig.productId` (the escape hatch set on `<UnitPayProvider>`)
+  3. The active subscription's `productId` (the sub *is* the answer)
+  4. A single-product org auto-resolves (`useProducts()` length === 1)
+  5. Otherwise `null` → returns `{ pricing: null, isLoading: false, error: null }` (multi-product org with no sub — pass `productId` explicitly)
+
+  While the derivation inputs (subscription, products) are still loading, `isLoading` stays `true`.
+</ParamField>
+
+## Returns
+
+### `pricing`
+
+The `PricingResponse` matrix, or `null` when no product could be resolved / while loading.
+
+<ParamField body="currency" type="string">Catalog display currency.</ParamField>
+<ParamField body="product" type="object">`{ id, name, slug, description, imageUrl }`.</ParamField>
+<ParamField body="features" type="PricingFeature[]">Canonical matrix row order — the union of every entitlement slug across every plan in every tier, sorted by `displayOrder`. Each row carries `slug`, `name`, `eventName` (billable metric, or `null`), and `creditCurrencyId` (wallet it debits, or `null`).</ParamField>
+<ParamField body="tiers" type="PricingTier[]">The pricing columns. Each tier carries `plans[]` (interval variants), `addons[]`, `creditPackages[]`, an `entitlementBySlug` lookup (branches on `mode`: `unlimited` / `quota` / `rate`), plus presentation flags (`isPopular`, `isForeverFree`, `isSelfServe`, `isSalesLed`, `ctaLabel`, `intervals[]`).</ParamField>
+
+```tsx
+import { usePricing } from '@unitpay/react';
+
+export default function PricingTable() {
+  // productId derived from the active subscription / single-product org
+  const { pricing, isLoading, error } = usePricing();
+
+  if (isLoading) return <div>Loading…</div>;
+  if (error) return <div>Couldn’t load pricing.</div>;
+  if (!pricing) return <div>Select a product to see pricing.</div>;
+
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>{pricing.product.name}</th>
+          {pricing.tiers.map((tier) => (
+            <th key={tier.id}>{tier.name}{tier.isPopular ? ' ★' : ''}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {pricing.features.map((feature) => (
+          <tr key={feature.slug}>
+            <td>{feature.name}</td>
+            {pricing.tiers.map((tier) => {
+              const ent = tier.entitlementBySlug[feature.slug];
+              if (!ent) return <td key={tier.id}>—</td>;
+              if (ent.mode === 'unlimited') return <td key={tier.id}>Unlimited</td>;
+              return <td key={tier.id}>{ent.value ?? ent.periodAllocation}</td>;
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+```
+
+### `isLoading`, `error`
+
+`isLoading` is `true` while the product is being derived or the pricing query is in flight. `error` is the query error, or `null`.

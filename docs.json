@@ -163,17 +163,111 @@
 				"icon": "react",
 				"groups": [
 					{
-						"group": "React Hooks",
+						"group": "Overview",
 						"pages": [
-							"react/hooks/introduction",
-							"react/hooks/autumn-provider",
-							"react/hooks/autumn-handler",
-							"react/hooks/useCustomer",
-							"react/hooks/useEntity",
-							"react/hooks/useListEvents",
-							"react/hooks/useAggregateEvents",
-							"react/hooks/useListPlans",
-							"react/hooks/useReferrals"
+							"react/introduction",
+							"react/provider",
+							"react/next-adapter",
+							"react/settlement",
+							"react/errors"
+						]
+					},
+					{
+						"group": "Customer & entitlements",
+						"pages": [
+							"react/hooks/use-customer",
+							"react/hooks/use-entitlement",
+							"react/hooks/use-entitlements",
+							"react/hooks/use-boolean-entitlement",
+							"react/hooks/use-metered-entitlement",
+							"react/hooks/use-credit-entitlement",
+							"react/hooks/use-config-entitlement",
+							"react/hooks/use-enum-entitlement"
+						]
+					},
+					{
+						"group": "Subscriptions",
+						"pages": [
+							"react/hooks/use-subscriptions",
+							"react/hooks/use-subscription",
+							"react/hooks/use-active-subscription",
+							"react/hooks/use-create-subscription",
+							"react/hooks/use-change-plan",
+							"react/hooks/use-attach-addon",
+							"react/hooks/use-cancel-subscription",
+							"react/hooks/use-uncancel-subscription"
+						]
+					},
+					{
+						"group": "Invoices",
+						"pages": [
+							"react/hooks/use-invoices",
+							"react/hooks/use-invoice",
+							"react/hooks/use-upcoming-invoice",
+							"react/hooks/use-pay-invoice"
+						]
+					},
+					{
+						"group": "Payment methods",
+						"pages": [
+							"react/hooks/use-payment-methods",
+							"react/hooks/use-payment-method-dependencies",
+							"react/hooks/use-setup-payment-method",
+							"react/hooks/use-replace-payment-method"
+						]
+					},
+					{
+						"group": "Credits & wallets",
+						"pages": [
+							"react/hooks/use-credit-accounts",
+							"react/hooks/use-credit-currencies",
+							"react/hooks/use-credit-ledger",
+							"react/hooks/use-top-up",
+							"react/hooks/use-buy-credit-package",
+							"react/hooks/use-auto-topup",
+							"react/hooks/use-topup-history"
+						]
+					},
+					{
+						"group": "Usage & analytics",
+						"pages": [
+							"react/hooks/use-usage-meter",
+							"react/hooks/use-usage-history",
+							"react/hooks/use-credit-burn"
+						]
+					},
+					{
+						"group": "Catalog & pricing",
+						"pages": [
+							"react/hooks/use-plans",
+							"react/hooks/use-products",
+							"react/hooks/use-pricing",
+							"react/hooks/use-branding"
+						]
+					},
+					{
+						"group": "Checkout",
+						"pages": [
+							"react/hooks/use-checkout-preview",
+							"react/hooks/use-checkout-session"
+						]
+					},
+					{
+						"group": "Imperative",
+						"pages": [
+							"react/hooks/use-billing"
+						]
+					},
+					{
+						"group": "Components",
+						"pages": [
+							"react/components/overview",
+							"react/components/feature-gate",
+							"react/components/boolean-gate",
+							"react/components/metered-gate",
+							"react/components/credit-gate",
+							"react/components/config-gate",
+							"react/components/enum-gate"
 						]
 					}
 				]

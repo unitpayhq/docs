@@ -1,0 +1,54 @@
+---
+title: "useProducts"
+description: "The merchant's active product catalog."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useProducts` returns the org's active product catalog — read-only, from `GET /v1/products?status=active`. Customers only ever see live products; archived ones are tombstones and never surface. This also powers [`usePricing`](/react/hooks/use-pricing)'s single-product auto-derive fallback: when there's exactly one active product, a portal with no explicit `productId` self-resolves to it.
+
+<LearnHooksTip />
+
+## Parameters
+
+None.
+
+## Returns
+
+### `products`
+
+`Product[]` — the active products, or `[]` while loading. Each product:
+
+<ParamField body="id" type="string">Product identifier.</ParamField>
+<ParamField body="organizationId" type="string">Owning org.</ParamField>
+<ParamField body="name" type="string">Display name.</ParamField>
+<ParamField body="slug" type="string">Stable slug.</ParamField>
+<ParamField body="description" type="string | null">Optional description.</ParamField>
+<ParamField body="imageUrl" type="string | null">Optional product image.</ParamField>
+<ParamField body="status" type="'active' | 'archived'">Always `active` from this hook.</ParamField>
+<ParamField body="metadata" type="Record<string, unknown>">Arbitrary merchant metadata.</ParamField>
+<ParamField body="createdAt" type="string">ISO timestamp.</ParamField>
+<ParamField body="updatedAt" type="string">ISO timestamp.</ParamField>
+
+```tsx
+import { useProducts } from '@unitpay/react';
+
+export default function ProductPicker() {
+  const { products, isLoading, error } = useProducts();
+
+  if (isLoading) return <div>Loading…</div>;
+  if (error) return <div>Couldn’t load products.</div>;
+
+  return (
+    <ul>
+      {products.map((product) => (
+        <li key={product.id}>{product.name}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### `isLoading`, `error`
+
+`isLoading` is `true` until the first fetch resolves. `error` is the query error, or `null`.

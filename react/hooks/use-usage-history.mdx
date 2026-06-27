@@ -1,0 +1,59 @@
+---
+title: "useUsageHistory"
+description: "Server-aggregated daily usage history per event — the trajectory point-in-time meters can't show."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useUsageHistory` returns daily usage totals over a trailing window, one continuous series per event name. It reads the server-aggregated `GET /v1/usage/aggregate` endpoint (one row per UTC day × event, summed in Postgres) so it's correct at any event volume — a customer with a million events returns the same ~30 rows as one with ten. The hook returns the raw series only; charting is the caller's job.
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="days" type="number" default="30">
+  Window length in trailing UTC days. The series is zero-filled across the whole window so charts render a continuous day axis even on quiet days.
+</ParamField>
+
+## Returns
+
+### `series`
+
+`Record<eventName, Array<{ date, total }>>` — for each event name, a continuous daily series ordered oldest → today. Each point:
+
+<ParamField body="date" type="string">UTC day, `YYYY-MM-DD`.</ParamField>
+<ParamField body="total" type="number">Total quantity for that event on that day (`0` on days with no events).</ParamField>
+
+Day buckets are UTC-pinned on the server and the axis is built in UTC too, so they line up exactly.
+
+```tsx
+import { useUsageHistory } from '@unitpay/react';
+
+export default function UsageTable() {
+  const { series, hasData, isLoading, error } = useUsageHistory(30);
+
+  if (isLoading) return <div>Loading…</div>;
+  if (error) return <div>Couldn’t load usage history.</div>;
+  if (!hasData) return <div>No usage in the last 30 days.</div>;
+
+  return (
+    <div>
+      {Object.entries(series).map(([eventName, points]) => (
+        <div key={eventName}>
+          <h4>{eventName}</h4>
+          <span>{points.reduce((sum, p) => sum + p.total, 0).toLocaleString()} total</span>
+          {/* hand `points` to your chart library of choice */}
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+### `hasData`
+
+`true` when the server returned at least one aggregate row in the window. Use it to switch between an empty state and a populated chart.
+
+### `isLoading`, `error`
+
+`isLoading` is `true` until the first fetch resolves. `error` is the query error, or `null`.

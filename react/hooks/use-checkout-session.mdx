@@ -1,0 +1,70 @@
+---
+title: "useCheckoutSession"
+description: "Poll a hosted-form checkout session until it completes or expires."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useCheckoutSession` polls `GET /v1/checkout/sessions/:id/status` and reports when a hosted-form payment resolves. Use it to await the result of a `requires_form` [SettleOutcome](/react/settlement) — after the Elements form submits, the webhook completer flips the session to `completed` once the PSP confirms. Polling is tiered: ~1s for the first 30s (hot phase), then ~5s, then it stops and synthesizes `expired` at `maxWaitMs`.
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="checkoutSessionId" type="string | null" required>
+  The session to poll. Pass `null` to leave the hook idle (e.g. before the form step is reached). Changing the id resets the timeout.
+</ParamField>
+
+<ParamField body="options.enabled" type="boolean" default="true">
+  Gate polling without unmounting the hook. Set `false` to hold the query inert (e.g. before the modal advances to its confirming step).
+</ParamField>
+
+<ParamField body="options.maxWaitMs" type="number" default="90000">
+  Wall-clock cap on the pending window. After this elapses the hook stops polling and surfaces `status: 'expired'` even if the server row is still `pending`.
+</ParamField>
+
+## Returns
+
+### `status`
+
+`'idle' | 'pending' | 'completed' | 'expired'`.
+
+- `'idle'` — no `checkoutSessionId`, or `enabled` is `false`.
+- `'pending'` — polling; defaults to this until the first fetch resolves.
+- `'completed'` — the PSP confirmed and the session row finalized.
+- `'expired'` — terminal server status, or the client-side `maxWaitMs` timeout fired.
+
+### `data`
+
+The `CheckoutSessionStatus` row, or `null` before the first response: `{ id, status, completedAt, subscriptionId, invoiceId }`.
+
+### `error`
+
+The query error, or `null`.
+
+```tsx
+import { useCheckoutSession } from '@unitpay/react';
+import { useEffect } from 'react';
+
+export default function ConfirmingStep({
+  sessionId,
+  onDone,
+}: {
+  sessionId: string;
+  onDone: (subscriptionId: string | null) => void;
+}) {
+  const { status, data } = useCheckoutSession(sessionId, { maxWaitMs: 30_000 });
+
+  useEffect(() => {
+    if (status === 'completed') onDone(data?.subscriptionId ?? null);
+  }, [status, data, onDone]);
+
+  if (status === 'completed') return <div>All set ✓</div>;
+  if (status === 'expired') return <div>Payment successful — provisioning is taking longer than usual.</div>;
+  return <div>Confirming your payment…</div>;
+}
+```
+
+<Tip>
+  Pair this with a `requires_form` outcome: render the [`<PaymentForm>`](/react/components/overview) Elements step, then mount `useCheckoutSession(session.id)` to await provisioning.
+</Tip>

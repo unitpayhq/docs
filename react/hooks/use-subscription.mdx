@@ -1,0 +1,69 @@
+---
+title: "useSubscription"
+description: "Fetch a single subscription by id and preview plan changes."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useSubscription(id)` is a read-only hook: it fetches one subscription and exposes `previewChange`, a parameterized read that previews what switching to another plan would cost. Mutations live in dedicated hooks ([useChangePlan](/react/hooks/use-change-plan), [useCancelSubscription](/react/hooks/use-cancel-subscription), [useAttachAddon](/react/hooks/use-attach-addon)).
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="subscriptionId" type="string">
+  The subscription to fetch. The query stays disabled until an id is provided, so it is safe to pass `undefined` while the id is still loading.
+</ParamField>
+
+## Returns
+
+### `subscription`
+
+`Subscription | null` — the subscription, or `null` while loading or when no id is set.
+
+### `isLoading`
+
+`boolean` — `true` until the first fetch resolves.
+
+### `error`
+
+`Error | null` — the fetch error, or `null`.
+
+### `previewChange(newPlanId)`
+
+`(newPlanId: string) => Promise<SubscriptionPreviewChange>` — previews switching the subscription to `newPlanId`. Returns the full change breakdown: `direction` (`upgrade` / `downgrade` / `lateral`), `timing` (`immediate` / `deferred`), `dueNow`, `effectiveAt`, entitlement diffs, and credit deltas. Memoized, so it is safe in a `useEffect` dependency array.
+
+```tsx
+import { useEffect, useState } from 'react';
+import { useSubscription } from '@unitpay/react';
+import type { SubscriptionPreviewChange } from '@unitpay/react';
+
+export default function PlanSwitcher({ subscriptionId }: { subscriptionId: string }) {
+  const { subscription, isLoading, previewChange } = useSubscription(subscriptionId);
+  const [preview, setPreview] = useState<SubscriptionPreviewChange | null>(null);
+
+  useEffect(() => {
+    previewChange('pln_pro_monthly').then(setPreview);
+  }, [previewChange]);
+
+  if (isLoading) return <p>Loading…</p>;
+  if (!subscription) return <p>Not found.</p>;
+
+  return (
+    <div>
+      <p>Current plan: {subscription.planId}</p>
+      {preview && (
+        <p>
+          Switch is a {preview.direction}; due now {preview.dueNow.amount}{' '}
+          {preview.dueNow.currency}.
+        </p>
+      )}
+    </div>
+  );
+}
+```
+
+## See also
+
+- [useChangePlan](/react/hooks/use-change-plan) — execute the plan change `previewChange` describes.
+- [useUpcomingInvoice](/react/hooks/use-upcoming-invoice) — preview the next renewal invoice.

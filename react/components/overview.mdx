@@ -1,19 +1,29 @@
 ---
-title: "Overview"
-description: "Drop in Autumn's components to handle upgrades, downgrades, paywalls etc"
+title: "Gate components"
+description: "Declarative entitlement gates that wrap UI with an access check."
 ---
 
-Autumn handles your billing flows, so you don't need to build and maintain user flows like:
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
 
-- Purchasing a product
-- Inputting quantities for prepaid products
-- Upgrading, downgrading, cancelling or renewing a product's subscription
-- Paywalling features
-- Failed payments [coming soon]
+Gate components wrap a piece of UI with an entitlement check and render it only when the current customer has access. Each gate resolves from the bulk entitlement cache populated by [`useCustomer`](/react/hooks/use-customer) — one HTTP call serves every gate on the page, so you can scatter as many as you like without extra round-trips. The typed gates (`BooleanGate`, `MeteredGate`, `CreditGate`, `ConfigGate`, `EnumGate`) are thin wrappers over [`useEntitlement`](/react/hooks/use-entitlement) and its type-specific variants; `FeatureGate` is the generic, type-agnostic gate. Metered and enum gates also accept a probe param (`requestedUsage` / `requestedValues`) so they answer "would the next call succeed?" rather than just "do I have access at all?".
 
-Autumn offers the components in 2 forms: React components to drop in, or customizable shadcn/ui components that can be downloaded and edited.
+<LearnHooksTip />
 
+## The six gates
 
+| Component | Prop | Use when |
+|---|---|---|
+| [`FeatureGate`](/react/components/feature-gate) | `featureSlug` | Generic gate for any feature type; gives you `onDenied(reason)` and a single `fallback`. |
+| [`BooleanGate`](/react/components/boolean-gate) | `slug` | An on/off feature flag (e.g. SSO, audit log). |
+| [`MeteredGate`](/react/components/metered-gate) | `slug`, `requestedUsage` | A metered feature with a quota; probe remaining capacity before an action. |
+| [`CreditGate`](/react/components/credit-gate) | `slug`, `requiredBalance` | A credit-backed feature; require a minimum wallet balance. |
+| [`ConfigGate`](/react/components/config-gate) | `slug` | A config-valued feature; render with the resolved value via a render-prop. |
+| [`EnumGate`](/react/components/enum-gate) | `slug`, `requestedValues` | An enum feature; require specific values to be in the allowed set. |
 
+<Note>
+  `FeatureGate` takes **`featureSlug`**. Every typed gate takes **`slug`**.
+</Note>
 
+## When to use a gate vs. a hook
 
+Reach for a gate when you want to conditionally render UI. When you need the raw entitlement value to drive logic, labels, or meters, read it directly with [`useEntitlement`](/react/hooks/use-entitlement) (or a typed variant). Gates and hooks share the same cache, so mixing them on one page costs nothing extra.

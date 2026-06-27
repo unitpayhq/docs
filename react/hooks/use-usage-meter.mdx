@@ -1,0 +1,55 @@
+---
+title: "useUsageMeter"
+description: "Point-in-time usage meter for one billable metric — usage, limit, and percent consumed."
+---
+
+import LearnHooksTip from '/snippets/learn-hooks-tip.mdx';
+
+`useUsageMeter` reads a single metric's current-period usage against its entitlement limit — the live "X of Y used" reading that powers progress bars and quota warnings. It hits `GET /v1/usage?metricId=…` and is scoped to the portal customer.
+
+<LearnHooksTip />
+
+## Parameters
+
+<ParamField body="metricId" type="string" required>
+  The billable metric to meter. The query stays disabled until a non-empty `metricId` (and a customer) is present.
+</ParamField>
+
+## Returns
+
+### `meter`
+
+The `UsageMeter` for this metric, or `null` while loading. Shape:
+
+<ParamField body="metricId" type="string">The metric identifier.</ParamField>
+<ParamField body="metricName" type="string">Human-readable metric name for display.</ParamField>
+<ParamField body="usage" type="number">Units consumed this period.</ParamField>
+<ParamField body="limit" type="number | null">The period allowance, or `null` when unlimited.</ParamField>
+<ParamField body="isUnlimited" type="boolean">`true` when the plan grants unlimited usage of this metric.</ParamField>
+<ParamField body="percentage" type="number">Server-computed percent consumed (`0`–`100`). `0` when unlimited.</ParamField>
+
+```tsx
+import { useUsageMeter } from '@unitpay/react';
+
+export default function ApiCallsMeter() {
+  const { meter, isLoading, error } = useUsageMeter('api_calls');
+
+  if (isLoading) return <div>Loading…</div>;
+  if (error || !meter) return <div>Couldn’t load usage.</div>;
+
+  if (meter.isUnlimited) {
+    return <div>{meter.metricName}: {meter.usage.toLocaleString()} (unlimited)</div>;
+  }
+
+  return (
+    <div>
+      <div>{meter.metricName}: {meter.usage} / {meter.limit}</div>
+      <progress value={meter.percentage} max={100} />
+    </div>
+  );
+}
+```
+
+### `isLoading`, `error`
+
+`isLoading` is `true` until the first fetch resolves. `error` is the query error, or `null`.
