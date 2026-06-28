@@ -7,7 +7,7 @@
 [data-testid="code-sample-language-select"],
 .code-sample-language-select,
 [aria-haspopup="listbox"] {
-	/* We'll need to identify the exact selector - leaving as placeholder */
+  /* We'll need to identify the exact selector - leaving as placeholder */
 }
 
 /* 
