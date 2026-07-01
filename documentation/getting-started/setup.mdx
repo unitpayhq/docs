@@ -1,558 +1,151 @@
 ---
-title: "Setup and payments"
-description: "Implement your app's payments and pricing model"
+title: "Quickstart"
+description: "Set up a catalog, subscribe a customer, and watch credits burn — end to end in minutes."
+keywords: ["quickstart", "credits", "track", "check", "ledger", "getting started"]
 ---
 
-import CreatePlans from "/snippets/create-plans.mdx";
-
-In this example we'll create the pricing for a premium AI chatbot. We're going to have:
-
-- A <Badge color="green">Free</Badge> plan that gives users 5 chat messages per month for free
-- A <Badge color="blue">Pro</Badge> plan that gives users 100 chat messages per month for $20 per month.
-
-{/* REACT DOCS */}
-
-<View title="React hooks" icon="react">
-
-<Info>
-    Autumn's client-side [hooks](/react/hooks/useCustomer) are supported for
-    fullstack TypeScript apps. Please use the Server SDK for other frameworks.
-</Info>
-
-<Steps>
-<Step>
-### Create your pricing plans
-
-Create a plan for each pricing tier that your app offers. In our example we'll create a "Free" and "Pro" plan, and assign them features.
-
-<CreatePlans />
-
-</Step>
-
-<Step>
-### Installation
-
-[Create an Autumn Secret key](https://app.useautumn.com/sandbox/dev?tab=api_keys), and paste it in your `.env` variables. Then, install the Autumn SDK. If you're using the CLI, this will be done for you.
-
-```bash .env
-AUTUMN_SECRET_KEY=am_sk_test_42424242...
-```
-
-<CodeGroup>
-
-```bash bun
-bun add autumn-js
-```
-
-```bash npm
-npm install autumn-js
-```
-
-```bash pnpm
-pnpm add autumn-js
-```
-
-```bash yarn
-yarn add autumn-js
-```
-
-</CodeGroup>
+This quickstart runs the **credit path** end to end: you'll set up a catalog, put a customer on a plan that grants credits, spend some, and watch the balance and ledger update. Every step is a real API call — no card needed. When you're ready to charge cards and issue invoices, see [Billing](/documentation/billing).
 
 <Note>
-    If you're using a separate backend and frontend, make sure to install the
-    library in both.
+You'll need a **secret key** (`upay_sk_…`) from the [dashboard](https://app.useunitpay.com) and the base URL `https://api.useunitpay.com/v1`. See [Authentication](/documentation/authentication).
 </Note>
 
-</Step>
+<Steps>
 
-<Step>
-### Add Endpoints Server-side
+<Step title="Set up your catalog">
 
-Server-side, mount the Autumn handler. This will create endpoints in the `/api/autumn/*` path, which will be called by Autumn's frontend React hooks. These endpoints in turn call Autumn's API.
+Your catalog needs a **credit currency**, a **plan** that grants credits, and a **feature** to spend them on. The fastest way is to let [Asterix](/documentation/ai-setup) build it from your pricing page:
 
-The handler takes in an `identify` function where you should pass in the user ID or organization ID from your auth provider.
-
-<CodeGroup>
-
-```typescript Next.js
-// app/api/autumn/[...all]/route.ts
-
-import { autumnHandler } from "autumn-js/next";
-import { auth } from "@/lib/auth";
-
-export const { GET, POST } = autumnHandler({
-    identify: async (request) => {
-        // get the user from your auth provider (example: better-auth)
-        const session = await auth.api.getSession({
-            headers: request.headers,
-        });
-
-        return {
-            customerId: session?.user.id, // or org ID
-            customerData: {
-                name: session?.user.name,
-                email: session?.user.email,
-            },
-        };
-    },
-});
+```bash
+curl https://api.useunitpay.com/v1/onboarding \
+  -H "x-api-key: $UNITPAY_SECRET_KEY" \
+  -H "content-type: application/json" \
+  -d '{ "url": "https://yourcompany.com/pricing" }'
 ```
 
-```typescript Hono
-// index.ts
-
-import { autumnHandler } from "autumn-js/hono";
-
-app.use(
-    "/api/autumn/*",
-    autumnHandler({
-        identify: async (c: Context) => {
-            // get the user from your auth provider (example: better-auth)
-            const session = await auth.api.getSession({
-                headers: c.req.raw.headers,
-            });
-
-            return {
-                customerId: session?.user.id,
-                customerData: {
-                    name: session?.user.name,
-                    email: session?.user.email,
-                },
-            };
-        },
-    }),
-);
-```
-
-```typescript Express
-import express from "express";
-import { autumnHandler } from "autumn-js/express";
-
-const app = express();
-
-// Body parser is required before the Autumn handler
-app.use(express.json());
-app.use(
-  "/api/autumn",
-  autumnHandler({
-    identify: async (req) => {
-      // get the user from your auth provider (example: better-auth)
-      const session = await auth.api.getSession({
-        headers: req.headers,
-      });
-
-      return {
-        customerId: session?.user.id,
-        customerData: {
-          name: session?.user.name,
-          email: session?.user.email,
-        },
-      };
-    },
-  }),
-);
-```
-
-```typescript Web Standard (Elysia, CF Workers, etc...)
-// Works with any fetch()-compatible WinterTC environment
-import { autumnHandler } from "autumn-js/fetch";
-import { Elysia } from "elysia";
-
-const app = new Elysia()
-  .mount(
-    autumnHandler({
-      identify: async (request) => {
-        // get the user from your auth provider (example: better-auth)
-        const session = await auth.api.getSession({
-          headers: request.headers,
-        });
-
-        return {
-          customerId: session?.user.id,
-          customerData: {
-            name: session?.user.name,
-            email: session?.user.email,
-          },
-        };
-      },
-    }),
-  )
-  .listen(3002);
-```
-
-```typescript General (framework-agnostic)
-// For any framework not listed above
-
-import { autumnHandler } from "autumn-js/backend";
-
-// Call this from your route handler
-const result = await autumnHandler({
-    request: {
-        url: request.url, // Full URL or path (e.g., "/api/autumn/customer")
-        method: request.method,
-        body: await request.json(),
-    },
-    customerId: session?.user.id,
-    customerData: {
-        name: session?.user.name,
-        email: session?.user.email,
-    },
-});
-
-// Return the response
-return new Response(JSON.stringify(result.response), {
-    status: result.statusCode,
-    headers: { "Content-Type": "application/json" },
-});
-```
-
-</CodeGroup>
+Or build it by hand — a credit currency (`POST /v1/credit-currencies`) and a **free plan** with a monthly credit grant rule (`POST /v1/plans`). See [Billing](/documentation/billing) for the catalog API and [Credits](/documentation/credits/grants-and-priority) for grant rules.
 
 <Check>
-    Autumn's customer ID is the same as your internal user or org ID generated
-    from your auth provider. No need to store any extra IDs.
+  For this walkthrough you need a **free plan** (`$0`) that grants credits each cycle and a **feature** (e.g. `ai-generation`) that costs credits — so nothing has to be charged to see credits move.
 </Check>
 
 </Step>
 
-<Step>
+<Step title="Create a customer">
 
-### Add Provider Client-side
+The customer's id is your own user or org id — pass your own `externalId` if you like.
 
-Client side, wrap your application with the `<AutumnProvider>` component.
+```bash
+curl https://api.useunitpay.com/v1/customers \
+  -H "x-api-key: $UNITPAY_SECRET_KEY" \
+  -H "content-type: application/json" \
+  -d '{ "name": "Acme", "email": "dev@acme.test" }'
+```
 
-```jsx
-// layout.tsx
-import { AutumnProvider } from "autumn-js/react";
-
-export default function RootLayout({ children }: {
-  children: React.ReactNode,
-}) {
-  return (
-    <html>
-      <body>
-        <AutumnProvider>
-          {children}
-        </AutumnProvider>
-      </body>
-    </html>
-  );
-}
+```json Response
+{ "id": "cus_123", "name": "Acme", "email": "dev@acme.test" }
 ```
 
 </Step>
 
-<Step>
-### Create an Autumn customer
+<Step title="Subscribe them to the plan">
 
-From a frontend component, use the [`useCustomer()` hook](/react/hooks/useCustomer). This will automatically create an Autumn customer if they're a new user and enable the <Badge color="green">Free</Badge> plan for them, or get the customer's state for existing users.
+Put the customer on your free plan. Because it's `$0`, the subscription is created with no charge and the plan's credits are granted on activation.
 
-```jsx React
-import { useCustomer } from "autumn-js/react";
-
-const App = () => {
-    const { data } = useCustomer();
-
-    console.log("Autumn customer:", data);
-
-    return <h1>My very profitable app</h1>;
-};
+```bash
+curl https://api.useunitpay.com/v1/subscriptions \
+  -H "x-api-key: $UNITPAY_SECRET_KEY" \
+  -H "content-type: application/json" \
+  -d '{ "customerId": "cus_123", "planId": "pln_free" }'
 ```
 
-<Expandable title="data object">
-
-```json expandable
-{
-    "id": "user_123",
-    "createdAt": 1764932560414,
-    "name": "My First Customer",
-    "email": null,
-    "fingerprint": null,
-    "stripeId": null,
-    "env": "sandbox",
-    "metadata": {},
-    "sendEmailReceipts": false,
-    "subscriptions": [
-        {
-            "planId": "free",
-            "autoEnable": true,
-            "addOn": false,
-            "status": "active",
-            "pastDue": false,
-            "canceledAt": null,
-            "expiresAt": null,
-            "trialEndsAt": null,
-            "startedAt": 1764932560519,
-            "currentPeriodStart": null,
-            "currentPeriodEnd": null,
-            "quantity": 1
-        }
-    ],
-    "purchases": [],
-    "balances": {
-        "messages": {
-            "featureId": "messages",
-            "granted": 5,
-            "remaining": 5,
-            "usage": 0,
-            "unlimited": false,
-            "overageAllowed": false,
-            "maxPurchase": null,
-            "nextResetAt": 1767610960519
-        }
-    }
-}
+```json Response
+{ "kind": "created_no_charge", "subscription": { "id": "sub_123", "status": "active" } }
 ```
-
-</Expandable>
-
-You will see your user under the [customers](https://app.useautumn.com/customers) page in the Autumn dashboard.
-
-</Step>
-
-<Step>
-
-### Stripe Payment Flow
-
-Call `attach` when the customer wants to purchase the <Badge color="blue">Pro</Badge> plan. This will return a Stripe payment URL. Once they've paid, Autumn will grant access to "100 messages per month" defined in Step 1.
 
 <Note>
-    Use Stripe's test card `4242 4242 4242 4242` to make a purchase in sandbox.
-    You can enter any Expiry and CVV.
-</Note>
-
-```jsx React
-import { useCustomer } from "autumn-js/react";
-
-export default function PurchaseButton() {
-    const { attach } = useCustomer();
-
-    return (
-        <button
-            onClick={async () => {
-                await attach({
-                    planId: "pro",
-                    redirectMode: "always",
-                });
-            }}
-        >
-            Select Pro Plan
-        </button>
-    );
-}
-```
-
-This will handle any plan changes scenario (upgrades, downgrades, one-time topups, renewals, etc).
-
-Upgrades will happen immediately, and downgrades will be scheduled for the next billing cycle.
-
-<Note>
-The **`redirectMode: "always"`** flag will always return a payment URL.
-
-New purchases redirect to Stripe Checkout to enter payment details, and subsequent charges redirect to an Autumn hosted, one-click confirmation page.
-
-You can build your own billing confirmation flows by using the [previewAttach](/api-reference/billing/previewAttach) function.
-
+  Self-serve subscriptions default to `salesMotion: "self_serve"` and `collectionMethod: "charge_automatically"`. On a **paid** plan the response is `charged_inline` (card charged, first invoice paid) or `requires_form` (collect a card in the browser first) — that's the [Billing](/documentation/billing) flow.
 </Note>
 
 </Step>
-</Steps>
 
-</View>
+<Step title="Check the balance">
 
-{/* SERVER SDK DOCS */}
+Confirm the credits landed. `check` is a read — it never changes state.
 
-<View title="Server SDK" icon="server">
+```bash
+curl https://api.useunitpay.com/v1/check \
+  -H "x-api-key: $UNITPAY_SECRET_KEY" \
+  -H "content-type: application/json" \
+  -d '{ "customerId": "cus_123", "featureSlug": "ai-generation", "requestedUsage": 1 }'
+```
 
-<Steps>
-<Step>
-### Create your pricing plans
-
-Create a plan for each pricing tier that your app offers. In our example we'll create a "Free" and "Pro" plan, and assign them features.
-
-<CreatePlans />
+```json Response
+{ "access": true, "remaining": 100, "creditBalance": 100 }
+```
 
 </Step>
 
-<Step>
-### Installation
+<Step title="Track usage — spend credits">
 
-[Create an Autumn Secret key](https://app.useautumn.com/sandbox/dev?tab=api_keys), and paste it in your `.env` variables. Then, install the Autumn SDK. If you're using the CLI, this will be done for you.
-
-```bash .env
-AUTUMN_SECRET_KEY=am_sk_test_42424242...
-```
+Report that the customer used the feature. UnitPay resolves the credit cost and deducts it. This is the write that moves credits.
 
 <CodeGroup>
 
-```bash bun
-bun add autumn-js
+```bash curl
+curl https://api.useunitpay.com/v1/usage/track \
+  -H "x-api-key: $UNITPAY_SECRET_KEY" \
+  -H "content-type: application/json" \
+  -d '{ "events": [{ "customerId": "cus_123", "eventName": "ai-generation", "quantity": 10 }] }'
 ```
 
-```bash npm
-npm install autumn-js
-```
+```ts Node
+import { UnitPay } from '@unitpay/node';
+const unitpay = new UnitPay({ apiKey: process.env.UNITPAY_SECRET_KEY });
 
-```bash pnpm
-pnpm add autumn-js
-```
-
-```bash yarn
-yarn add autumn-js
-```
-
-```bash pip
-pip install autumn-sdk
+await unitpay.track({ customerId: 'cus_123', eventName: 'ai-generation', quantity: 10 });
 ```
 
 </CodeGroup>
 
+```json Response
+{ "accepted": 1, "rejected": 0, "results": [{ "status": "ok", "flow": "credit", "creditsDeducted": "10", "creditBalance": "90" }] }
+```
+
 </Step>
 
-<Step>
-### Create an Autumn customer
+<Step title="See it in the ledger">
 
-When the customer signs up, create an Autumn customer for them. Autumn will automatically enable the <Badge color="green">Free</Badge> plan, since you marked it with the `auto-enable` flag.
+The balance is derived from the [ledger](/documentation/credits/wallets-and-ledger) — an append-only record of every grant and deduction. Read it back:
 
-<CodeGroup>
-
-```typescript TypeScript
-import { Autumn } from "autumn-js";
-
-const autumn = new Autumn({
-    secretKey: "am_sk_42424242",
-});
-
-const customer = await autumn.customers.getOrCreate({
-    customerId: "user_or_org_id_from_auth",
-    name: "John Doe",
-    email: "john@example.com",
-});
+```bash
+curl "https://api.useunitpay.com/v1/credit-ledger?customerId=cus_123" \
+  -H "x-api-key: $UNITPAY_SECRET_KEY"
 ```
 
-```python Python
-import asyncio
-from autumn_sdk import Autumn
-
-autumn = Autumn('am_sk_42424242')
-
-async def main():
-    customer = await autumn.customers.get_or_create(
-        customer_id="user_or_org_id_from_auth",
-        name="John Doe",
-        email="john@example.com",
-    )
-
-asyncio.run(main())
-```
-
-```bash cURL
-curl --request POST \
-  --url https://api.useautumn.com/v1/customers \
-  --header 'Authorization: Bearer am_sk_42424242' \
-  --header 'Content-Type: application/json' \
-  --data '{
-  "customer_id": "user_or_org_id_from_auth",
-  "name": "John Doe",
-  "email": "john@example.com"
-}'
-```
-
-</CodeGroup>
+You'll see the plan grant (`+100`) and your usage deduction (`−10`), with the running balance at `90`. The live per-wallet balance is at `GET /v1/credit-accounts?customerId=cus_123`.
 
 <Check>
-    Autumn's customer ID is the same as your internal user or org ID generated
-    from your auth provider. No need to store any extra IDs.
+  Credits granted → consumed → recorded. That's the whole credit path working end to end.
 </Check>
 
-In the Autumn dashboard, you will see your user under the [customers](https://app.useautumn.com/customers) page.
-
 </Step>
 
-<Step>
-
-### Stripe Payment Flow
-
-Call `attach` when the customer wants to purchase the <Badge color="blue">Pro</Badge> plan. This will return a Stripe payment URL. Once they've paid, Autumn will grant access to "100 messages per month" defined in Step 1.
-
-<CodeGroup>
-
-```typescript TypeScript
-import { Autumn } from "autumn-js";
-
-const autumn = new Autumn({
-    secretKey: "am_sk_42424242",
-});
-
-const response = await autumn.billing.attach({
-    customerId: "user_or_org_id_from_auth",
-    planId: "pro",
-    redirectMode: "always",
-});
-
-// Redirect customer to complete payment or confirm plan change
-redirect(response.paymentUrl);
-```
-
-```python Python
-import asyncio
-from autumn_sdk import Autumn
-
-autumn = Autumn('am_sk_42424242')
-
-async def main():
-  response = await autumn.billing.attach(
-      customer_id='user_or_org_id_from_auth',
-      plan_id='pro',
-      redirect_mode='always',
-  )
-
-asyncio.run(main())
-```
-
-```bash cURL
-curl -X POST 'https://api.useautumn.com/v1/attach' \
--H 'Authorization: Bearer am_sk_42424242' \
--H 'Content-Type: application/json' \
--d '{
-  "customer_id": "user_or_org_id_from_auth",
-  "plan_id": "pro",
-  "redirect_mode": "always"
-}'
-```
-
-</CodeGroup>
-
-<Note>
-    Use Stripe's test card `4242 4242 4242 4242` to make a purchase in sandbox.
-    You can enter any Expiry and CVV.
-</Note>
-
-This can be used for any plan changes scenario (upgrades, downgrades, one-time topups, renewals, etc).
-
-Upgrades will happen immediately, and downgrades will be scheduled for the next billing cycle.
-
-<Note>
-The **`redirectMode: "always"`** flag will always return a payment URL.
-
-New purchases redirect to Stripe Checkout to enter payment details, and subsequent charges redirect to an Autumn hosted, one-click confirmation page.
-
-You can build your own billing confirmation flows by using the [previewAttach](/api-reference/billing/previewAttach) function.
-
-</Note>
-
-</Step>
 </Steps>
-</View>
 
-**Next: Track and limit usage**
+## Next steps
 
-Now that the plan is enabled and you've handled payments, you can now make sure that customers have the access to the right features and limits based on their plan.
-
-<Card
-    title="Track and limit usage"
-    href="/documentation/getting-started/gating"
->
-    Enforce usage limits and feature permissions using Autumn's `check` and
-    `track` functions
-</Card>
+<CardGroup cols={2}>
+  <Card title="Charge cards & invoices" icon="credit-card" href="/documentation/billing">
+    Paid plans, the card-on-file flow, and invoices.
+  </Card>
+  <Card title="Credits in depth" icon="coins" href="/documentation/credits/overview">
+    Denominations, grant priority, wallets, and top-ups.
+  </Card>
+  <Card title="Build the UI" icon="react" href="/react/introduction">
+    Render balances, gates, and checkout with the React hooks.
+  </Card>
+  <Card title="How it works" icon="diagram-project" href="/documentation/how-it-works">
+    The model behind both billing paths.
+  </Card>
+</CardGroup>

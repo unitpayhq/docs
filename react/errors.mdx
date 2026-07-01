@@ -53,7 +53,7 @@ The request exceeded the configured timeout.
 
 ### `PmInUseError`
 
-Thrown by `usePaymentMethods().detach()` when the card is still in use. Carries `activeSubscriptionIds` and `autoTopupAccountIds` so you can tell the customer what's blocking removal — pair it with [`usePaymentMethodDependencies`](/react/hooks/use-payment-method-dependencies) to show the blockers before they try.
+Thrown by `usePaymentMethods().detach()` when the card is still in use. Carries `activeSubscriptionIds` and `autoTopupAccountIds` so you can tell the customer what's blocking removal — pair it with [`usePaymentMethodDependencies`](/react/payment-methods) to show the blockers before they try.
 
 <Note>
   Transient failures (`408` / `429` / `5xx` and network errors) are retried automatically with
